@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus } from "lucide-react";
-import { createTicketOrderAction } from "@/app/actions/tickets";
+import { createTicketOrder } from "@/lib/demo/actions";
 import { rm, cn } from "@/lib/format";
 
 export function TicketForm({ priceGeneral, priceStudent }: { priceGeneral: number; priceStudent: number }) {
@@ -29,7 +29,7 @@ export function TicketForm({ priceGeneral, priceStudent }: { priceGeneral: numbe
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await createTicketOrderAction({ ...q, ...f });
+          const r = createTicketOrder({ ...q, ...f });
           if (r.error) return setErr(r.error);
           router.push(r.redirectTo!);
         });

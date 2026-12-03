@@ -1,14 +1,13 @@
-import { db } from "@/lib/db";
-import { getAdminEdition } from "@/server/edition";
+"use client";
+import { useApp } from "@/lib/demo/hooks";
+import { sortBy } from "@/lib/demo/queries";
 import { rm, fmtDateTime } from "@/lib/format";
 import { AdminTitle, Panel } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/Badge";
 
-export const metadata = { title: "Visitor tickets" };
-
-export default async function TicketsAdmin() {
-  const e = await getAdminEdition();
-  const orders = await db.ticketOrder.findMany({ where: { editionId: e.id }, include: { tickets: true }, orderBy: { createdAt: "desc" } });
+export default function TicketsAdmin() {
+  const { db, adminEd: e } = useApp();
+  const orders = sortBy(db.ticketOrders.filter((o) => o.editionId === e.id), (o) => o.createdAt, -1).map((o) => ({ ...o, tickets: db.tickets.filter((t) => t.ticketOrderId === o.id) }));
   const paid = orders.filter((o) => o.status === "PAID");
   const all = paid.flatMap((o) => o.tickets);
   return (

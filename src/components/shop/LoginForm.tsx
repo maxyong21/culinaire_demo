@@ -1,7 +1,9 @@
 "use client";
-import { useActionState, useRef } from "react";
+import { useRef, useState } from "react";
 import { KeyRound, ShieldCheck, Hotel, Sparkles } from "lucide-react";
-import { loginAction } from "@/app/actions/auth";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { login } from "@/lib/demo/actions";
 
 const DEMO = [
   { icon: ShieldCheck, role: "Admin (Secretariat)", email: "admin@demo.culinaire.my", hint: "Review applications, manage editions & content" },
@@ -10,7 +12,14 @@ const DEMO = [
 ];
 
 export function LoginForm({ next }: { next?: string }) {
-  const [state, action, pending] = useActionState(loginAction, undefined);
+  const [state, setState] = useState<{ error?: string }>();
+  const pending = false;
+  const router = useRouter();
+  const action = (fd: FormData) => {
+    const r = login(String(fd.get("email") || ""), String(fd.get("password") || ""), String(fd.get("next") || ""));
+    if (r.error) setState({ error: r.error });
+    else router.push(r.redirectTo!);
+  };
   const emailRef = useRef<HTMLInputElement>(null);
   const pwRef = useRef<HTMLInputElement>(null);
   const fill = (email: string) => {
@@ -32,7 +41,7 @@ export function LoginForm({ next }: { next?: string }) {
         </div>
         {state?.error && <p role="alert" className="mt-4 text-sm text-chilli">{state.error}</p>}
         <button className="btn-dark btn-lg mt-8 w-full" disabled={pending}>{pending ? "Signing in…" : "Log in"}</button>
-        <p className="mt-5 text-sm text-stone">New hotel or institution? <a href={`/register${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-gold-deep hover:underline">Create an account</a></p>
+        <p className="mt-5 text-sm text-stone">New hotel or institution? <Link href={`/register/${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-gold-deep hover:underline">Create an account</Link></p>
       </form>
 
       <div className="mt-12 border-t border-line pt-8">

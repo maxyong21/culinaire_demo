@@ -1,27 +1,26 @@
+"use client";
 import Link from "next/link";
-import { db } from "@/lib/db";
-import { getAdminEdition } from "@/server/edition";
-import { saveResultsAction } from "@/app/actions/admin";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useApp } from "@/lib/demo/hooks";
+import { byId, editionClasses, sortBy } from "@/lib/demo/queries";
+import { saveResults } from "@/lib/demo/actions";
 import { AdminTitle, Flash, Panel } from "@/components/admin/ui";
 import { AwardBadge } from "@/components/ui/Badge";
 import { cn } from "@/lib/format";
 
-export const metadata = { title: "Results" };
-
-export default async function ResultsAdmin({ searchParams }: { searchParams: Promise<{ class?: string; msg?: string }> }) {
-  const sp = await searchParams;
-  const e = await getAdminEdition();
-  const classes = await db.competitionClass.findMany({
-    where: { editionId: e.id }, orderBy: { code: "asc" },
-    include: { _count: { select: { results: true, entries: { where: { status: "APPROVED" } } } } },
-  });
+export default function ResultsAdmin() {
+  const params = useSearchParams();
+  const [msg, setMsg] = useState<string>();
+  const sp = { class: params.get("class") ?? undefined, msg };
+  const { db, adminEd: e } = useApp();
+  const classes = editionClasses(db, e.id).map((c) => ({ ...c, _count: { results: db.results.filter((r) => r.classId === c.id).length, entries: db.entries.filter((x) => x.classId === c.id && x.status === "APPROVED").length } }));
   const sel = classes.find((c) => c.id === sp.class) ?? classes.find((c) => c._count.entries > 0) ?? classes[0];
-  const [entries, results] = sel
-    ? await Promise.all([
-        db.entry.findMany({ where: { classId: sel.id, status: "APPROVED" }, include: { members: { include: { participant: true } }, order: { include: { organization: true } } }, orderBy: { entryNo: "asc" } }),
-        db.result.findMany({ where: { classId: sel.id }, orderBy: { score: "desc" } }),
-      ])
-    : [[], []];
+  const entries = sel ? sortBy(db.entries.filter((x) => x.classId === sel.id && x.status === "APPROVED"), (x) => x.entryNo ?? "").map((en) => {
+    const order = byId(db.orders, en.orderId)!;
+    return { ...en, order: { ...order, organization: byId(db.organizations, order.organizationId)! }, members: db.entryMembers.filter((m) => m.entryId === en.id).map((m) => ({ ...m, participant: byId(db.participants, m.participantId)! })) };
+  }) : [];
+  const results = sel ? sortBy(db.results.filter((r) => r.classId === sel.id), (r) => r.score ?? 0, -1) : [];
   const scoreFor = (orgName: string, firstName: string) => results.find((r) => r.organizationName === orgName && r.winnerName.startsWith(firstName))?.score ?? "";
 
   return (
@@ -52,7 +51,7 @@ export default async function ResultsAdmin({ searchParams }: { searchParams: Pro
                 </div>
               ) : <p className="p-5 text-sm text-stone">No approved entries in this class yet.</p>
             ) : (
-              <form action={saveResultsAction.bind(null, sel.id)}>
+              <form key={sel.id} action={(fd) => { const scores: Record<string, number> = {}; for (const [k, v] of fd.entries()) if (k.startsWith("score_")) scores[k.slice(6)] = Number(v) || 0; setMsg(saveResults(sel.id, scores, fd.get("publish") === "on").message); }}>
                 <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-sm">
                   <thead className="border-b border-line text-left text-[10px] uppercase tracking-[0.16em] text-stone"><tr><th className="px-5 py-2">Entry</th><th className="px-2 py-2">Competitor(s)</th><th className="px-2 py-2">Organisation</th><th className="w-32 px-5 py-2">Score /100</th></tr></thead>

@@ -1,23 +1,27 @@
+"use client";
 import Link from "next/link";
+import { Suspense } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, Mail } from "lucide-react";
-import { db } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
-import { getAdminEdition } from "@/server/edition";
-import { logoutAction } from "@/app/actions/auth";
+import { useApp } from "@/lib/demo/hooks";
+import { sortBy } from "@/lib/demo/queries";
+import { logout } from "@/lib/demo/actions";
+import { Guard } from "@/components/site/Guard";
 import { Logo } from "@/components/site/Logo";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { EditionSwitcher } from "@/components/admin/EditionSwitcher";
 import { Badge } from "@/components/ui/Badge";
 
-export const metadata = { title: { default: "Admin", template: "%s · CM Admin" } };
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={null}><Guard role="ADMIN"><Shell>{children}</Shell></Guard></Suspense>;
+}
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const s = await requireAdmin();
-  const [edition, editions, pending] = await Promise.all([
-    getAdminEdition(),
-    db.edition.findMany({ orderBy: { year: "desc" }, select: { id: true, year: true, status: true } }),
-    db.order.count({ where: { status: "SUBMITTED" } }),
-  ]);
+function Shell({ children }: { children: React.ReactNode }) {
+  const { session, db, adminEd: edition } = useApp();
+  const router = useRouter();
+  const s = session!;
+  const editions = sortBy(db.editions, (e) => e.year, -1).map((e) => ({ id: e.id, year: e.year, status: e.status }));
+  const pending = db.orders.filter((o) => o.status === "SUBMITTED").length;
   return (
     <div className="flex min-h-screen bg-[#f6f2ea]">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-charcoal-deep text-ivory/75 lg:flex">
@@ -29,7 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <p className="mt-1 truncate font-medium text-ivory">{s.name}</p>
           <div className="mt-4 flex items-center justify-between">
             <Link href="/" className="inline-flex items-center gap-1 text-gold-light hover:text-ivory">Public site <ArrowUpRight size={12} /></Link>
-            <form action={logoutAction}><button className="text-ivory/55 hover:text-ivory">Log out</button></form>
+            <button onClick={() => { logout(); router.push("/"); }} className="text-ivory/55 hover:text-ivory">Log out</button>
           </div>
         </div>
       </aside>
@@ -44,7 +48,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </header>
         <div className="border-b border-line bg-white px-3 lg:hidden"><AdminNav pending={pending} mobile /></div>
-        <main className="flex-1 px-5 py-10 sm:px-10">{children}</main>
+        <main className="flex-1 px-5 py-10 sm:px-10"><Suspense fallback={null}>{children}</Suspense></main>
       </div>
     </div>
   );

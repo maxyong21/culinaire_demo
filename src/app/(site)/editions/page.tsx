@@ -1,17 +1,18 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { db } from "@/lib/db";
+import { useApp } from "@/lib/demo/hooks";
+import { sortBy } from "@/lib/demo/queries";
 import { fmtRange, ordinal } from "@/lib/format";
 import { IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
 
-export const metadata = { title: "Past Editions" };
-
 const CARD_IMG = [IMG.hero, IMG.heritage, IMG.editions];
 
-export default async function EditionsPage() {
-  const editions = await db.edition.findMany({ where: { status: { not: "DRAFT" } }, orderBy: { year: "desc" }, include: { _count: { select: { results: true } } } });
+export default function EditionsPage() {
+  const { db } = useApp();
+  const editions = sortBy(db.editions.filter((e) => e.status !== "DRAFT"), (e) => e.year, -1).map((e) => ({ ...e, _count: { results: db.results.filter((r) => r.editionId === e.id).length } }));
   return (
     <>
       <PageHero variant="minimal" eyebrow="Archive · since 1993" title="Editions" subtitle="Every Culinaire Malaysia online — results, winners, galleries and partners." />

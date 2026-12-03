@@ -1,7 +1,7 @@
+"use client";
 import Link from "next/link";
 import { Mail, MapPin, ArrowRight } from "lucide-react";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
 import { fmtRange, ordinal } from "@/lib/format";
 import { Logo } from "./Logo";
 
@@ -11,8 +11,8 @@ const SOCIAL = [
   ["YouTube", "M21.6 7.2a2.5 2.5 0 00-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 002.4 7.2 26 26 0 002 12a26 26 0 00.4 4.8 2.5 2.5 0 001.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 001.8-1.8A26 26 0 0022 12a26 26 0 00-.4-4.8zM10 15V9l5 3z"],
 ] as const;
 
-export async function Footer() {
-  const [{ t }, e] = await Promise.all([getT(), getActiveEdition()]);
+export function Footer() {
+  const { t, edition: e } = useApp();
   const cols = [
     { title: t("nav_competition"), links: [["/competition", t("categories")], ["/schedule", t("nav_schedule")], ["/judges", t("nav_judges")], ["/rules", t("nav_rules")]] },
     { title: "Heritage", links: [["/hall-of-fame", t("nav_hof")], ["/editions", t("nav_archive")], ["/news", t("nav_news")], ["/about", t("nav_about")]] },
@@ -67,7 +67,7 @@ export async function Footer() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col gap-2 py-6 text-[11.5px] text-ivory/55 md:flex-row md:justify-between">
-          <p>© {new Date().getFullYear()} Culinaire Malaysia · Website redesign prototype · all organisations, people and results shown are fictional demo data.</p>
+          <p>© 2026 Culinaire Malaysia · Website redesign prototype · all organisations, people and results shown are fictional demo data.</p>
           <p>Photography via Unsplash (free licence) · placeholder logo &amp; partner marks</p>
         </div>
       </div>

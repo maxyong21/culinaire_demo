@@ -1,23 +1,21 @@
+"use client";
 import Link from "next/link";
+import { useState } from "react";
 import { Copy, Archive, Rocket, Eye } from "lucide-react";
-import { db } from "@/lib/db";
-import { getAdminEdition, regState } from "@/server/edition";
+import { useApp, fdo } from "@/lib/demo/hooks";
+import { regState, sortBy } from "@/lib/demo/queries";
+import { cloneEdition, setEditionStatus, updateEdition } from "@/lib/demo/actions";
 import { fmtDate } from "@/lib/format";
-import { cloneEditionAction, setEditionStatusAction, updateEditionAction } from "@/app/actions/admin";
 import { AdminTitle, Flash, Panel } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/Badge";
 import { ConfirmButton } from "@/components/admin/SelectAll";
 
-export const metadata = { title: "Editions" };
+const iso = (d: string) => new Date(new Date(d).getTime() + 8 * 3600000).toISOString().slice(0, 10);
 
-const iso = (d: Date) => new Date(d.getTime() + 8 * 3600000).toISOString().slice(0, 10);
-
-export default async function EditionsAdmin({ searchParams }: { searchParams: Promise<{ msg?: string; err?: string }> }) {
-  const sp = await searchParams;
-  const [editions, current] = await Promise.all([
-    db.edition.findMany({ orderBy: { year: "desc" }, include: { _count: { select: { classes: true, orders: true, results: true } } } }),
-    getAdminEdition(),
-  ]);
+export default function EditionsAdmin() {
+  const [sp, setSp] = useState<{ msg?: string; err?: string }>({});
+  const { db, adminEd: current } = useApp();
+  const editions = sortBy(db.editions, (e) => e.year, -1).map((e) => ({ ...e, _count: { classes: db.classes.filter((c) => c.editionId === e.id).length, orders: db.orders.filter((o) => o.editionId === e.id).length, results: db.results.filter((r) => r.editionId === e.id).length } }));
   const latest = editions[0];
   return (
     <div>
@@ -36,16 +34,16 @@ export default async function EditionsAdmin({ searchParams }: { searchParams: Pr
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {e.status !== "ACTIVE" && (
-                    <form action={setEditionStatusAction.bind(null, e.id, "ACTIVE")}>
+                    <form action={() => setEditionStatus(e.id, "ACTIVE")}>
                       <ConfirmButton message={`Make CM${e.year} the live edition? The current active edition will be archived.`} className="btn btn-sm bg-pandan text-white"><Rocket size={13} /> Set active</ConfirmButton>
                     </form>
                   )}
                   {e.status === "ACTIVE" && (
-                    <form action={setEditionStatusAction.bind(null, e.id, "ARCHIVED")}>
+                    <form action={() => setEditionStatus(e.id, "ARCHIVED")}>
                       <ConfirmButton message={`Archive CM${e.year}? It will move to Past Editions.`} className="btn-outline btn-sm"><Archive size={13} /> Archive</ConfirmButton>
                     </form>
                   )}
-                  {e.status === "ARCHIVED" && <Link href={`/editions/${e.year}`} className="btn-outline btn-sm"><Eye size={13} /> Archive page</Link>}
+                  {e.status === "ARCHIVED" && <Link href={`/editions/${e.year}/`} className="btn-outline btn-sm"><Eye size={13} /> Archive page</Link>}
                 </div>
               </li>
             ))}
@@ -53,7 +51,7 @@ export default async function EditionsAdmin({ searchParams }: { searchParams: Pr
         </Panel>
 
         <Panel title="Clone edition (new biennial cycle)">
-          <form action={cloneEditionAction} className="space-y-4 p-5 text-sm">
+          <form action={(fd) => { const f = fdo(fd); const r = cloneEdition(f.sourceId, Number(f.year), { classes: !!f.classes, judges: !!f.judges, committee: !!f.committee, sponsors: !!f.sponsors, schedule: !!f.schedule }); setSp(r.error ? { err: r.error } : { msg: r.message }); }} className="space-y-4 p-5 text-sm">
             <div className="grid grid-cols-2 gap-3">
               <div><label className="label" htmlFor="sourceId">Copy from</label><select id="sourceId" name="sourceId" defaultValue={latest.id} className="input">{editions.map((e) => <option key={e.id} value={e.id}>CM{e.year}</option>)}</select></div>
               <div><label className="label" htmlFor="year">New year</label><input id="year" name="year" type="number" defaultValue={latest.year + 2} className="input" /></div>
@@ -71,7 +69,7 @@ export default async function EditionsAdmin({ searchParams }: { searchParams: Pr
       </div>
 
       <Panel title={`CM${current.year} settings`} className="mt-6">
-        <form action={updateEditionAction.bind(null, current.id)} className="grid gap-4 p-5 text-sm md:grid-cols-4">
+        <form key={current.id} action={(fd) => { updateEdition(current.id, fdo(fd)); setSp({ msg: "Edition settings saved — public site updated." }); }} className="grid gap-4 p-5 text-sm md:grid-cols-4">
           <div className="md:col-span-2"><label className="label" htmlFor="theme">Theme</label><input id="theme" name="theme" defaultValue={current.theme ?? ""} className="input" /></div>
           <div><label className="label" htmlFor="venueName">Venue</label><input id="venueName" name="venueName" defaultValue={current.venueName} className="input" /></div>
           <div><label className="label" htmlFor="venueAddress">Venue address</label><input id="venueAddress" name="venueAddress" defaultValue={current.venueAddress} className="input" /></div>

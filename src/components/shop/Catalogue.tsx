@@ -1,24 +1,21 @@
+"use client";
 import Link from "next/link";
-import { db } from "@/lib/db";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition, regState, slotUsage } from "@/server/edition";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useApp } from "@/lib/demo/hooks";
+import { categoriesOf, classesOf, regState, slotUsage } from "@/lib/demo/queries";
 import { PageHero } from "@/components/site/PageHero";
 import { ClassCard } from "@/components/shop/ClassCard";
 import { cn } from "@/lib/format";
 import { categoryImage, IMG } from "@/lib/imagery";
 
-export async function Catalogue({ sp, categorySlug }: { sp: { cat?: string; type?: string; avail?: string; q?: string }; categorySlug?: string }) {
-  const [{ t, L }, e] = await Promise.all([getT(), getActiveEdition()]);
-  if (!e) return null;
+export function Catalogue({ categorySlug }: { categorySlug?: string }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const sp = { cat: params.get("cat") ?? undefined, type: params.get("type") ?? undefined, avail: params.get("avail") ?? undefined, q: params.get("q") ?? undefined };
+  const { t, L, edition: e, db } = useApp();
   const cat = categorySlug ?? sp.cat;
-  const [categories, usage] = await Promise.all([
-    db.category.findMany({
-      where: { editionId: e.id },
-      orderBy: { sortOrder: "asc" },
-      include: { classes: { orderBy: { sortOrder: "asc" } } },
-    }),
-    slotUsage(e.id),
-  ]);
+  const categories = categoriesOf(db, e.id).map((c) => ({ ...c, classes: classesOf(db, c.id) }));
+  const usage = slotUsage(db, e.id);
   const st = regState(e);
   const regOpen = st === "OPEN" || st === "CLOSING";
   const q = (sp.q ?? "").toLowerCase();
@@ -57,11 +54,9 @@ export async function Catalogue({ sp, categorySlug }: { sp: { cat?: string; type
         {/* Filter rail */}
         <aside className="min-w-0 lg:sticky lg:top-28 lg:self-start" aria-label="Filters">
           <p className="eyebrow mb-6">Refine</p>
-          <form action={categorySlug ? `/competition/${categorySlug}` : "/competition"} className="mb-8">
+          <form onSubmit={(ev) => { ev.preventDefault(); const q = String(new FormData(ev.currentTarget).get("q") || ""); router.push(qs({ q: q || undefined })); }} className="mb-8">
             <label htmlFor="q" className="label">Search classes</label>
-            <input id="q" name="q" defaultValue={sp.q} placeholder="e.g. latte, CA-03" className="input" />
-            {sp.type && <input type="hidden" name="type" value={sp.type} />}
-            {sp.avail && <input type="hidden" name="avail" value={sp.avail} />}
+            <input key={sp.q ?? ""} id="q" name="q" defaultValue={sp.q} placeholder="e.g. latte, CA-03" className="input" />
           </form>
           <p className="label">Category</p>
           <nav className="mb-8 flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-l lg:border-line">

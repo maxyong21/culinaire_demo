@@ -1,11 +1,9 @@
+"use client";
 import Link from "next/link";
 import { FileText, Download } from "lucide-react";
-import { db } from "@/lib/db";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { categoriesOf } from "@/lib/demo/queries";
 import { PageHero } from "@/components/site/PageHero";
-
-export const metadata = { title: "Rules & Downloads" };
 
 const FAQ = [
   ["Who can compete?", "Chefs, pastry chefs, bartenders and baristas working in hotels and restaurants in Malaysia, plus students from registered culinary institutions."],
@@ -14,10 +12,9 @@ const FAQ = [
   ["How do we pay by invoice?", "Choose “Pay by Invoice” at checkout, transfer the amount, then upload the bank slip under My Account for verification."],
 ];
 
-export default async function RulesPage() {
-  const [{ L }, e] = await Promise.all([getT(), getActiveEdition()]);
-  if (!e) return null;
-  const cats = await db.category.findMany({ where: { editionId: e.id }, orderBy: { sortOrder: "asc" }, include: { _count: { select: { classes: true } } } });
+export default function RulesPage() {
+  const { L, edition: e, db } = useApp();
+  const cats = categoriesOf(db, e.id).map((c) => ({ ...c, _count: { classes: db.classes.filter((k) => k.categoryId === c.id).length } }));
   const general = [
     ["General Rules & Regulations", "Eligibility, conduct, hygiene, appeals"],
     ["Registration & Payment Guide", "How to register, fees, refunds, invoices"],

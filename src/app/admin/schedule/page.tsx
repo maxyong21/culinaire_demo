@@ -1,18 +1,18 @@
+"use client";
 import { Trash2 } from "lucide-react";
-import { db } from "@/lib/db";
-import { getAdminEdition } from "@/server/edition";
-import { deleteScheduleAction, saveScheduleAction } from "@/app/actions/admin";
+import { useApp, fdo } from "@/lib/demo/hooks";
+import { sortBy } from "@/lib/demo/queries";
+import { deleteSchedule, saveSchedule } from "@/lib/demo/actions";
 import { AdminTitle, Panel } from "@/components/admin/ui";
 
-export const metadata = { title: "Schedule" };
-const iso = (d: Date) => new Date(d.getTime() + 8 * 3600000).toISOString().slice(0, 10);
+const iso = (d: string) => new Date(new Date(d).getTime() + 8 * 3600000).toISOString().slice(0, 10);
 const TYPES = ["COMPETITION", "CEREMONY", "TALK", "BREAK"];
 
-export default async function ScheduleAdmin() {
-  const e = await getAdminEdition();
-  const items = await db.scheduleItem.findMany({ where: { editionId: e.id }, orderBy: [{ day: "asc" }, { startTime: "asc" }] });
+export default function ScheduleAdmin() {
+  const { db, adminEd: e } = useApp();
+  const items = sortBy(db.schedule.filter((s) => s.editionId === e.id), (s) => s.day + s.startTime);
   const Row = ({ it }: { it?: (typeof items)[number] }) => (
-    <form action={saveScheduleAction} className="grid flex-1 grid-cols-[130px_80px_80px_1fr_160px_130px_auto] gap-2">
+    <form key={it ? it.id + it.titleEn + it.startTime : "new"} action={(fd) => { const f = fdo(fd); saveSchedule(e.id, { id: f.id || undefined, day: f.day, startTime: f.startTime, endTime: f.endTime, titleEn: f.titleEn, location: f.location, type: f.type }); }} className="grid flex-1 grid-cols-[130px_80px_80px_1fr_160px_130px_auto] gap-2">
       {it ? <input type="hidden" name="id" value={it.id} /> : <input type="hidden" name="editionId" value={e.id} />}
       <input name="day" type="date" required defaultValue={it ? iso(it.day) : iso(e.startDate)} className="input py-1.5!" aria-label="Day" />
       <input name="startTime" required defaultValue={it?.startTime ?? "09:00"} className="input py-1.5!" aria-label="Start" />
@@ -33,7 +33,7 @@ export default async function ScheduleAdmin() {
               {items.map((it) => (
                 <li key={it.id} className="flex items-center gap-2 px-4 py-2">
                   <Row it={it} />
-                  <form action={deleteScheduleAction.bind(null, it.id)}><button className="p-2 text-stone hover:text-chilli" aria-label="Delete"><Trash2 size={15} /></button></form>
+                  <form action={() => deleteSchedule(it.id)}><button className="p-2 text-stone hover:text-chilli" aria-label="Delete"><Trash2 size={15} /></button></form>
                 </li>
               ))}
             </ul>

@@ -1,14 +1,12 @@
-import { db } from "@/lib/db";
-import { getActiveEdition } from "@/server/edition";
+"use client";
+import { useApp } from "@/lib/demo/hooks";
+import { sortBy } from "@/lib/demo/queries";
 import { IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
 
-export const metadata = { title: "Organising Committee" };
-
-export default async function CommitteePage() {
-  const e = await getActiveEdition();
-  if (!e) return null;
-  const members = await db.committeeMember.findMany({ where: { editionId: e.id }, orderBy: { sortOrder: "asc" } });
+export default function CommitteePage() {
+  const { edition: e, db } = useApp();
+  const members = sortBy(db.committee.filter((m) => m.editionId === e.id), (m) => m.sortOrder);
   const [lead, ...rest] = members;
   return (
     <>

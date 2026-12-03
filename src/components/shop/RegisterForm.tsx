@@ -1,11 +1,20 @@
 "use client";
-import { useActionState } from "react";
-import { registerAction } from "@/app/actions/auth";
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { register } from "@/lib/demo/actions";
 
 const STATES = ["Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Pahang", "Penang", "Perak", "Perlis", "Sabah", "Sarawak", "Selangor", "Terengganu", "W.P. Kuala Lumpur", "W.P. Labuan", "W.P. Putrajaya"];
 
 export function RegisterForm({ next }: { next?: string }) {
-  const [state, action, pending] = useActionState(registerAction, undefined);
+  const [state, setState] = useState<{ error?: string }>();
+  const pending = false;
+  const router = useRouter();
+  const action = (fd: FormData) => {
+    const r = register(Object.fromEntries([...fd.entries()].map(([k, v]) => [k, String(v)])));
+    if (r.error) setState({ error: r.error });
+    else router.push(r.redirectTo!);
+  };
   return (
     <form action={action}>
       <p className="eyebrow">New organisation</p>
@@ -33,7 +42,7 @@ export function RegisterForm({ next }: { next?: string }) {
       </fieldset>
       {state?.error && <p role="alert" className="mt-4 text-sm text-chilli">{state.error}</p>}
       <button className="btn-primary btn-lg mt-10 w-full" disabled={pending}>{pending ? "Creating…" : "Create account"}</button>
-      <p className="mt-5 text-sm text-stone">Already registered? <a href="/login" className="font-semibold text-gold-deep hover:underline">Log in</a></p>
+      <p className="mt-5 text-sm text-stone">Already registered? <Link href="/login" className="font-semibold text-gold-deep hover:underline">Log in</Link></p>
     </form>
   );
 }

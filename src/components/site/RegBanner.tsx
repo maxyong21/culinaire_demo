@@ -1,12 +1,13 @@
+"use client";
 import Link from "next/link";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition, regState } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { regState } from "@/lib/demo/queries";
 import { fmtDate } from "@/lib/format";
 import { LocaleSwitch } from "./HeaderClient";
 
 /** Single thin utility bar: edition registration status · demo flag · language. */
-export async function RegBanner() {
-  const [e, { t, locale }] = await Promise.all([getActiveEdition(), getT()]);
+export function RegBanner() {
+  const { edition: e, t, locale } = useApp();
   if (!e) return null;
   const st = regState(e);
   const cfg = {
@@ -30,7 +31,7 @@ export async function RegBanner() {
           )}
         </p>
         <div className="flex shrink-0 items-center gap-4">
-          {process.env.DEMO_MODE === "true" && <span className="hidden border border-white/15 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-ivory/55 sm:inline">Demo · fictional data</span>}
+          {<span className="hidden border border-white/15 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-ivory/55 sm:inline">Demo · fictional data</span>}
           <LocaleSwitch locale={locale} light />
         </div>
       </div>

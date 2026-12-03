@@ -1,17 +1,14 @@
-import { db } from "@/lib/db";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition } from "@/server/edition";
+"use client";
+import { useApp } from "@/lib/demo/hooks";
+import { judgesOf } from "@/lib/demo/queries";
 import { portraitFor, IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Section } from "@/components/ui/Section";
 
-export const metadata = { title: "Jury" };
-
-export default async function JudgesPage() {
-  const [{ t, L }, e] = await Promise.all([getT(), getActiveEdition()]);
-  if (!e) return null;
-  const judges = await db.editionJudge.findMany({ where: { editionId: e.id }, include: { judge: true }, orderBy: { sortOrder: "asc" } });
+export default function JudgesPage() {
+  const { t, L, edition: e, db } = useApp();
+  const judges = judgesOf(db, e.id);
   const countries = [...new Set(judges.map((j) => j.judge.country))];
   const [chief, ...rest] = judges;
   return (

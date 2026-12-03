@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
-import { addToCartAction } from "@/app/actions/shop";
+import { addToCart } from "@/lib/demo/actions";
 import { cn } from "@/lib/format";
 
 export function AddToCart({ classId, disabled, disabledLabel, label = "Add to cart", withQty, maxQty = 3, compact }: {
@@ -16,13 +16,12 @@ export function AddToCart({ classId, disabled, disabledLabel, label = "Add to ca
 
   const add = () =>
     start(async () => {
-      const r = await addToCartAction(classId, qty);
+      const r = addToCart(classId, qty);
       if (r.needLogin) {
-        router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        router.push(`/login/?next=${encodeURIComponent(window.location.pathname.replace(process.env.NEXT_PUBLIC_BASE_PATH || "", ""))}`);
         return;
       }
       setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: r.message ?? "Added" });
-      if (r.ok) router.refresh();
       setTimeout(() => setMsg(null), 4500);
     });
 

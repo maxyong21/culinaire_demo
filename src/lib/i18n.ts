@@ -1,8 +1,7 @@
-import "server-only";
-import { cookies } from "next/headers";
+"use client";
+import { useDemo } from "@/lib/demo/store";
 
 export type Locale = "en" | "ms";
-export const LOCALE_COOKIE = "cm_locale";
 
 const dict = {
   en: {
@@ -131,16 +130,14 @@ const dict = {
 
 export type DictKey = keyof (typeof dict)["en"];
 
-export async function getLocale(): Promise<Locale> {
-  const c = await cookies();
-  return c.get(LOCALE_COOKIE)?.value === "ms" ? "ms" : "en";
-}
-
-export async function getT() {
-  const locale = await getLocale();
+/** Client hook: translations + bilingual field picker, driven by the visitor's saved language. */
+export function useT() {
+  const { locale } = useDemo();
   const t = (k: DictKey) => dict[locale][k] ?? dict.en[k];
   /** pick a bilingual field pair, e.g. L(obj, "name") → obj.nameEn / obj.nameMs */
-  const L = <T extends Record<string, unknown>>(o: T, base: string) =>
-    String((locale === "ms" ? o[`${base}Ms`] : o[`${base}En`]) ?? o[`${base}En`] ?? "");
+  const L = <T extends object>(o: T, base: string) => {
+    const r = o as Record<string, unknown>;
+    return String((locale === "ms" ? r[`${base}Ms`] : r[`${base}En`]) ?? r[`${base}En`] ?? "");
+  };
   return { t, L, locale };
 }

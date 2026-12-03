@@ -1,25 +1,23 @@
+"use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, ClipboardCheck, Clock, Wallet, Ticket, Users } from "lucide-react";
-import { db } from "@/lib/db";
-import { getAdminEdition, regState, slotUsage } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { byId, categoriesOf, classesOf, regState, slotUsage, sortBy } from "@/lib/demo/queries";
 import { rm, fmtDateTime } from "@/lib/format";
 import { ORDER_STATUS } from "@/lib/constants";
 import { AdminTitle, Flash, Panel } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/ui/Badge";
 
-export const metadata = { title: "Dashboard" };
-
-export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
-  const { msg } = await searchParams;
-  const e = await getAdminEdition();
-  const [orders, categories, usage, tickets, logs, proofQueue] = await Promise.all([
-    db.order.findMany({ where: { editionId: e.id }, include: { organization: true, entries: true }, orderBy: { createdAt: "desc" } }),
-    db.category.findMany({ where: { editionId: e.id }, include: { classes: true }, orderBy: { sortOrder: "asc" } }),
-    slotUsage(e.id),
-    db.ticketOrder.findMany({ where: { editionId: e.id, status: "PAID" }, include: { _count: { select: { tickets: true } } } }),
-    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    db.payment.count({ where: { status: "AWAITING_VERIFICATION", proofUrl: { not: null }, order: { editionId: e.id } } }),
-  ]);
+export default function AdminDashboard() {
+  const msg = useSearchParams().get("msg") ?? undefined;
+  const { db, adminEd: e } = useApp();
+  const orders = sortBy(db.orders.filter((o) => o.editionId === e.id), (o) => o.createdAt, -1).map((o) => ({ ...o, organization: byId(db.organizations, o.organizationId)!, entries: db.entries.filter((x) => x.orderId === o.id) }));
+  const categories = categoriesOf(db, e.id).map((c) => ({ ...c, classes: classesOf(db, c.id) }));
+  const usage = slotUsage(db, e.id);
+  const tickets = db.ticketOrders.filter((t) => t.editionId === e.id && t.status === "PAID").map((t) => ({ ...t, _count: { tickets: db.tickets.filter((x) => x.ticketOrderId === t.id).length } }));
+  const logs = sortBy(db.auditLog, (l) => l.createdAt, -1).slice(0, 8);
+  const proofQueue = db.payments.filter((p) => p.status === "AWAITING_VERIFICATION" && p.proofUrl && byId(db.orders, p.orderId)?.editionId === e.id).length;
   const live = orders.filter((o) => o.status !== "CANCELLED");
   const entries = live.flatMap((o) => o.entries);
   const revenue = live.filter((o) => ["SUBMITTED", "APPROVED", "PARTIALLY_APPROVED"].includes(o.status)).reduce((a, o) => a + o.total, 0);
@@ -98,7 +96,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             <tbody className="divide-y divide-line">
               {orders.slice(0, 6).map((o) => (
                 <tr key={o.id} className="hover:bg-ivory">
-                  <td className="px-5 py-3 font-mono text-xs"><Link href={`/admin/applications/${o.id}`} className="font-semibold hover:text-gold-deep">{o.orderNo}</Link></td>
+                  <td className="px-5 py-3 font-mono text-xs"><Link href={`/admin/application/?id=${o.id}`} className="font-semibold hover:text-gold-deep">{o.orderNo}</Link></td>
                   <td className="px-5 py-3">{o.organization.name}</td>
                   <td className="px-5 py-3 text-stone">{o.entries.length} entries</td>
                   <td className="px-5 py-3 tabular-nums">{rm(o.total)}</td>

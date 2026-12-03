@@ -1,19 +1,16 @@
+"use client";
 import { Trash2 } from "lucide-react";
-import { db } from "@/lib/db";
-import { getAdminEdition } from "@/server/edition";
+import { useApp, fdo } from "@/lib/demo/hooks";
+import { sortBy, sponsorsOf } from "@/lib/demo/queries";
+import { removeSponsor, saveSponsor } from "@/lib/demo/actions";
 import { SPONSOR_TIERS, TIER_LABEL } from "@/lib/constants";
-import { removeSponsorAction, saveSponsorAction } from "@/app/actions/admin";
 import { AdminTitle, Panel } from "@/components/admin/ui";
 import { SponsorLogo } from "@/components/site/SponsorLogo";
 
-export const metadata = { title: "Sponsors" };
-
-export default async function SponsorsAdmin() {
-  const e = await getAdminEdition();
-  const [list, all] = await Promise.all([
-    db.editionSponsor.findMany({ where: { editionId: e.id }, include: { sponsor: true }, orderBy: { sortOrder: "asc" } }),
-    db.sponsor.findMany({ orderBy: { name: "asc" } }),
-  ]);
+export default function SponsorsAdmin() {
+  const { db, adminEd: e } = useApp();
+  const list = sponsorsOf(db, e.id);
+  const all = sortBy(db.sponsors, (s) => s.name);
   const inEdition = new Set(list.map((l) => l.sponsorId));
   return (
     <div>
@@ -28,12 +25,12 @@ export default async function SponsorsAdmin() {
                   {t.map((s) => (
                     <li key={s.sponsorId} className="flex flex-wrap items-center gap-3 px-4 py-2">
                       <div className="w-64"><SponsorLogo {...s.sponsor} size="sm" /></div>
-                      <form action={saveSponsorAction} className="ml-auto flex gap-2">
+                      <form action={(fd) => { const f = fdo(fd); saveSponsor(e.id, { sponsorId: f.sponsorId || undefined, tier: f.tier, name: f.name, website: f.website, color: f.color }); }} className="ml-auto flex gap-2">
                         <input type="hidden" name="editionId" value={e.id} /><input type="hidden" name="sponsorId" value={s.sponsorId} />
                         <select name="tier" defaultValue={s.tier} className="input py-1.5! text-xs!" aria-label="Tier">{SPONSOR_TIERS.map((x) => <option key={x} value={x}>{x}</option>)}</select>
                         <button className="btn-outline btn-sm">Move</button>
                       </form>
-                      <form action={removeSponsorAction.bind(null, e.id, s.sponsorId)}><button className="p-2 text-stone hover:text-chilli" aria-label={`Remove ${s.sponsor.name}`}><Trash2 size={15} /></button></form>
+                      <form action={() => removeSponsor(e.id, s.sponsorId)}><button className="p-2 text-stone hover:text-chilli" aria-label={`Remove ${s.sponsor.name}`}><Trash2 size={15} /></button></form>
                     </li>
                   ))}
                   {!t.length && <li className="px-4 py-3 text-xs text-stone">None</li>}
@@ -44,7 +41,7 @@ export default async function SponsorsAdmin() {
         </div>
         <div className="space-y-6">
           <Panel title="Add existing sponsor">
-            <form action={saveSponsorAction} className="space-y-3 p-5">
+            <form action={(fd) => { const f = fdo(fd); saveSponsor(e.id, { sponsorId: f.sponsorId || undefined, tier: f.tier, name: f.name, website: f.website, color: f.color }); }} className="space-y-3 p-5">
               <input type="hidden" name="editionId" value={e.id} />
               <select name="sponsorId" required className="input" aria-label="Sponsor">{all.filter((s) => !inEdition.has(s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
               <select name="tier" className="input" aria-label="Tier">{SPONSOR_TIERS.map((x) => <option key={x} value={x}>{TIER_LABEL[x]}</option>)}</select>
@@ -52,7 +49,7 @@ export default async function SponsorsAdmin() {
             </form>
           </Panel>
           <Panel title="Create new sponsor">
-            <form action={saveSponsorAction} className="space-y-3 p-5">
+            <form action={(fd) => { const f = fdo(fd); saveSponsor(e.id, { sponsorId: f.sponsorId || undefined, tier: f.tier, name: f.name, website: f.website, color: f.color }); }} className="space-y-3 p-5">
               <input type="hidden" name="editionId" value={e.id} />
               <input name="name" required placeholder="Company name" className="input" aria-label="Company name" />
               <input name="website" placeholder="Website URL" className="input" aria-label="Website" />

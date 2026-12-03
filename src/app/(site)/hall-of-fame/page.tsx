@@ -1,44 +1,41 @@
+"use client";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Search, Star } from "lucide-react";
-import { db } from "@/lib/db";
-import { getT } from "@/lib/i18n";
+import { useApp } from "@/lib/demo/hooks";
+import { byId, categoriesOf, editionClasses, medalTable, sortBy } from "@/lib/demo/queries";
 import { IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
 import { AwardBadge } from "@/components/ui/Badge";
 import { AWARDS, AWARD_LABEL } from "@/lib/constants";
 import { cn } from "@/lib/format";
 
-export const metadata = { title: "Hall of Fame", description: "Search every Culinaire Malaysia winner by year, category, class and hotel." };
-
 type SP = { year?: string; cat?: string; cls?: string; hotel?: string; award?: string; page?: string };
 
-export default async function HallOfFame({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
-  const { t } = await getT();
-  const editions = await db.edition.findMany({ where: { results: { some: {} } }, orderBy: { year: "desc" } });
-  const categories = await db.category.findMany({ where: { editionId: editions[0]?.id }, orderBy: { sortOrder: "asc" } });
-  const classes = await db.competitionClass.findMany({ where: { editionId: editions[0]?.id, ...(sp.cat ? { category: { code: sp.cat } } : {}) }, orderBy: { code: "asc" } });
-
-  const where = {
-    published: true,
-    ...(sp.year ? { edition: { year: Number(sp.year) } } : {}),
-    ...(sp.award ? { award: sp.award } : { award: { in: ["GOLD", "SILVER", "BRONZE"] } }),
-    ...(sp.hotel ? { OR: [{ organizationName: { contains: sp.hotel } }, { winnerName: { contains: sp.hotel } }] } : {}),
-    class: { ...(sp.cat ? { category: { code: sp.cat } } : {}), ...(sp.cls ? { code: sp.cls } : {}) },
-  };
+export default function HallOfFame() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const sp: SP = Object.fromEntries([...params.entries()].filter(([, v]) => v));
+  const { t, db } = useApp();
+  const editions = sortBy(db.editions.filter((e) => db.results.some((r) => r.editionId === e.id)), (e) => e.year, -1);
+  const categories = editions[0] ? categoriesOf(db, editions[0].id) : [];
+  const classes = editions[0] ? editionClasses(db, editions[0].id).filter((c) => !sp.cat || byId(db.categories, c.categoryId)?.code === sp.cat) : [];
+  const yearOf = (id: string) => byId(db.editions, id)?.year ?? 0;
+  const q = (sp.hotel ?? "").toLowerCase();
+  const all = db.results
+    .map((r) => { const cls = byId(db.classes, r.classId)!; return { ...r, class: { ...cls, category: byId(db.categories, cls.categoryId)! }, edition: { year: yearOf(r.editionId) } }; })
+    .filter((r) => r.published && r.class
+      && (!sp.year || r.edition.year === Number(sp.year))
+      && (sp.award ? r.award === sp.award : ["GOLD", "SILVER", "BRONZE"].includes(r.award))
+      && (!q || r.organizationName.toLowerCase().includes(q) || r.winnerName.toLowerCase().includes(q))
+      && (!sp.cat || r.class.category?.code === sp.cat)
+      && (!sp.cls || r.class.code === sp.cls))
+    .sort((a, b) => b.edition.year - a.edition.year || a.class.code.localeCompare(b.class.code) || (b.score ?? 0) - (a.score ?? 0));
   const page = Math.max(1, Number(sp.page) || 1);
   const PER = 30;
-  const [results, count, medalRows] = await Promise.all([
-    db.result.findMany({ where, include: { class: { include: { category: true } }, edition: true }, orderBy: [{ edition: { year: "desc" } }, { class: { code: "asc" } }, { score: "desc" }], skip: (page - 1) * PER, take: PER }),
-    db.result.count({ where }),
-    db.result.groupBy({ by: ["organizationName", "award"], where: { published: true, ...(sp.year ? { edition: { year: Number(sp.year) } } : {}), award: { in: ["GOLD", "SILVER", "BRONZE"] } }, _count: true }),
-  ]);
-  const table: Record<string, { G: number; S: number; B: number }> = {};
-  for (const r of medalRows) {
-    table[r.organizationName] ??= { G: 0, S: 0, B: 0 };
-    table[r.organizationName][r.award[0] as "G" | "S" | "B"] += r._count;
-  }
-  const leaderboard = Object.entries(table).sort((a, b) => b[1].G - a[1].G || b[1].S - a[1].S || b[1].B - a[1].B).slice(0, 10);
+  const count = all.length;
+  const results = all.slice((page - 1) * PER, page * PER);
+  const leaderboard = medalTable(db, (r) => !sp.year || yearOf(r.editionId) === Number(sp.year)).slice(0, 10);
   const qs = (patch: Partial<SP>) => "?" + new URLSearchParams(Object.entries({ ...sp, page: undefined, ...patch }).filter(([, v]) => v) as [string, string][]).toString();
   const pages = Math.ceil(count / PER);
   const filtered = Object.values(sp).some(Boolean);
@@ -48,7 +45,7 @@ export default async function HallOfFame({ searchParams }: { searchParams: Promi
       <PageHero eyebrow={`${t("since")} · ${editions.length} editions online`} title={t("nav_hof")} subtitle="Every medallist from every edition — search by year, discipline, class, hotel or competitor." image={IMG.hof} />
 
       <div className="border-b border-line bg-white">
-        <form className="container-x grid gap-3 py-6 md:grid-cols-[1.6fr_repeat(4,1fr)_auto]" role="search">
+        <form key={params.toString()} onSubmit={(ev) => { ev.preventDefault(); const f = new FormData(ev.currentTarget); router.push("?" + new URLSearchParams([...f.entries()].filter(([, v]) => v).map(([k, v]) => [k, String(v)])).toString()); }} className="container-x grid gap-3 py-6 md:grid-cols-[1.6fr_repeat(4,1fr)_auto]" role="search">
           <div className="relative">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone" aria-hidden />
             <label htmlFor="hotel" className="sr-only">Hotel or competitor</label>

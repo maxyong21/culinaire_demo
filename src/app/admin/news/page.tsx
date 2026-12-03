@@ -1,19 +1,25 @@
+"use client";
 import Link from "next/link";
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Trash2, Pin } from "lucide-react";
-import { db } from "@/lib/db";
-import { getAdminEdition } from "@/server/edition";
+import { useApp, fdo } from "@/lib/demo/hooks";
+import { editionYear } from "@/lib/demo/queries";
+import { deleteNews, saveNews } from "@/lib/demo/actions";
+import { asset } from "@/lib/asset";
 import { fmtDate } from "@/lib/format";
-import { deleteNewsAction, saveNewsAction } from "@/app/actions/admin";
 import { AdminTitle, Flash, Panel } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/Badge";
 
-export const metadata = { title: "News" };
 const COVERS = [2, 3, 5, 6, 11, 12, 16, 26, 27, 29];
 
-export default async function NewsAdmin({ searchParams }: { searchParams: Promise<{ edit?: string; msg?: string }> }) {
-  const sp = await searchParams;
-  const e = await getAdminEdition();
-  const posts = await db.newsPost.findMany({ orderBy: [{ publishedAt: { sort: "desc", nulls: "first" } }], include: { edition: true } });
+export default function NewsAdmin() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const [msg, setMsg] = useState<string>();
+  const sp = { edit: params.get("edit") ?? undefined, msg };
+  const { db, adminEd: e } = useApp();
+  const posts = [...db.news].sort((a, b) => (a.publishedAt ? 1 : 0) - (b.publishedAt ? 1 : 0) || String(b.publishedAt).localeCompare(String(a.publishedAt))).map((p) => ({ ...p, edition: p.editionId ? { year: editionYear(db, p.editionId) } : null }));
   const editing = sp.edit ? posts.find((p) => p.id === sp.edit) : undefined;
   const plain = (html?: string) => (html ?? "").replace(/<\/p>\s*<p>/g, "\n\n").replace(/<h3>(.*?)<\/h3>/g, "$1\n\n").replace(/<li>(.*?)<\/li>/g, "• $1\n").replace(/<[^>]+>/g, "").trim();
   return (
@@ -30,13 +36,13 @@ export default async function NewsAdmin({ searchParams }: { searchParams: Promis
                   <p className="text-xs text-stone">{p.publishedAt ? fmtDate(p.publishedAt) : "Draft"}{p.edition && ` · CM${p.edition.year}`}</p>
                 </div>
                 {p.publishedAt ? <Badge tone="green">Live</Badge> : <Badge tone="amber">Draft</Badge>}
-                <form action={deleteNewsAction.bind(null, p.id)}><button className="p-1 text-stone hover:text-chilli" aria-label={`Delete ${p.titleEn}`}><Trash2 size={14} /></button></form>
+                <form action={() => deleteNews(p.id)}><button className="p-1 text-stone hover:text-chilli" aria-label={`Delete ${p.titleEn}`}><Trash2 size={14} /></button></form>
               </li>
             ))}
           </ul>
         </Panel>
         <Panel title={editing ? "Edit post" : "New post"} action={editing && <Link href="/admin/news" className="text-xs text-gold-deep">+ New instead</Link>}>
-          <form key={editing?.id ?? "new"} action={saveNewsAction} className="space-y-3 p-5">
+          <form key={editing?.id ?? "new"} action={(fd) => { const f = fdo(fd); const r = saveNews({ id: f.id, editionId: f.editionId, titleEn: f.titleEn, titleMs: f.titleMs, excerptEn: f.excerptEn, bodyEn: f.bodyEn, cover: f.cover, isPinned: f.isPinned === "on", publish: f.publish === "on" }); setMsg(r.error ?? r.message); if (r.ok) router.push("/admin/news/"); }} className="space-y-3 p-5">
             {editing && <input type="hidden" name="id" value={editing.id} />}
             <input type="hidden" name="editionId" value={editing?.editionId ?? e.id} />
             <div><label className="label" htmlFor="titleEn">Title (EN)</label><input id="titleEn" name="titleEn" required defaultValue={editing?.titleEn} className="input" /></div>
@@ -52,7 +58,7 @@ export default async function NewsAdmin({ searchParams }: { searchParams: Promis
                     <label key={n} className="relative cursor-pointer">
                       <input type="radio" name="cover" value={url} defaultChecked={(editing?.cover ?? "/seed/p02.jpg") === url} className="peer sr-only" />
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" className="aspect-[4/3] w-full object-cover opacity-60 ring-gold peer-checked:opacity-100 peer-checked:ring-2" />
+                      <img src={asset(url)} alt="" className="aspect-[4/3] w-full object-cover opacity-60 ring-gold peer-checked:opacity-100 peer-checked:ring-2" />
                     </label>
                   );
                 })}

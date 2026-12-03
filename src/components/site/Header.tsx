@@ -1,11 +1,10 @@
-import { getSession } from "@/lib/auth";
-import { getT } from "@/lib/i18n";
-import { cartCount } from "@/server/registration";
+"use client";
+import { useApp } from "@/lib/demo/hooks";
+import { cartCount } from "@/lib/demo/queries";
 import { HeaderNav } from "./HeaderClient";
 
-export async function Header() {
-  const [session, { t, locale }] = await Promise.all([getSession(), getT()]);
-  const count = session ? await cartCount(session.uid) : 0;
+export function Header() {
+  const { t, locale, session, db } = useApp();
   const nav = [
     { href: "/competition", label: t("nav_competition") },
     { href: "/schedule", label: t("nav_schedule") },
@@ -28,7 +27,7 @@ export async function Header() {
         nav={nav}
         more={more}
         locale={locale}
-        cartCount={count}
+        cartCount={cartCount(db, session?.uid)}
         user={session ? { name: session.name, role: session.role } : null}
         labels={{ register: t("register_short"), login: t("login"), account: t("my_account"), admin: t("admin"), cart: t("cart"), more: t("nav_more") }}
       />

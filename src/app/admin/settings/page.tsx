@@ -1,13 +1,15 @@
+"use client";
+import { useRouter } from "next/navigation";
 import { RefreshCcw } from "lucide-react";
-import { db } from "@/lib/db";
-import { resetDemoAction } from "@/app/actions/admin";
+import { useApp } from "@/lib/demo/hooks";
+import { resetAll } from "@/lib/demo/actions";
 import { AdminTitle, Panel } from "@/components/admin/ui";
 import { ConfirmButton } from "@/components/admin/SelectAll";
 
-export const metadata = { title: "Settings" };
-
-export default async function SettingsPage() {
-  const [users, orgs, logs] = await Promise.all([db.user.count(), db.organization.count(), db.auditLog.count()]);
+export default function SettingsPage() {
+  const { db } = useApp();
+  const router = useRouter();
+  const [users, orgs, logs] = [db.users.length, db.organizations.length, db.auditLog.length];
   return (
     <div>
       <AdminTitle title="Settings" />
@@ -15,12 +17,10 @@ export default async function SettingsPage() {
         <Panel title="Demo data">
           <div className="space-y-3 p-5 text-sm">
             <p>{users} users · {orgs} organisations · {logs} audit log entries.</p>
-            <p className="text-stone">Restore the original seeded data (3 editions, 30 classes, sample registrations, results). Useful before presenting the demo.</p>
-            {process.env.DEMO_MODE === "true" ? (
-              <form action={resetDemoAction}>
-                <ConfirmButton message="Reset ALL data to the demo seed? Any changes made during this session will be lost." className="btn-primary"><RefreshCcw size={15} /> Reset demo data</ConfirmButton>
+            <p className="text-stone">Restore the original hardcoded demo data (3 editions, 30 classes, sample registrations, results). Changes are saved only in this browser.</p>
+            <form action={() => { resetAll(); router.push("/login/"); }}>
+                <ConfirmButton message="Reset ALL demo data in this browser? Your changes will be lost and you will be signed out." className="btn-primary"><RefreshCcw size={15} /> Reset demo data</ConfirmButton>
               </form>
-            ) : <p className="text-xs text-chilli">Disabled (DEMO_MODE is off).</p>}
           </div>
         </Panel>
         <Panel title="Roadmap — Phase 2">

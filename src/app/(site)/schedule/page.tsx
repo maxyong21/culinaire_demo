@@ -1,12 +1,10 @@
+"use client";
 import { MapPin } from "lucide-react";
-import { db } from "@/lib/db";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { byId, sortBy } from "@/lib/demo/queries";
 import { fmtDate, fmtRange, cn } from "@/lib/format";
 import { IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
-
-export const metadata = { title: "Schedule" };
 
 const TYPE: Record<string, { label: string; dot: string }> = {
   COMPETITION: { label: "Competition", dot: "bg-chilli" },
@@ -15,11 +13,10 @@ const TYPE: Record<string, { label: string; dot: string }> = {
   BREAK: { label: "Registration", dot: "bg-stone/50" },
 };
 
-export default async function SchedulePage() {
-  const [{ t, L }, e] = await Promise.all([getT(), getActiveEdition()]);
-  if (!e) return null;
-  const items = await db.scheduleItem.findMany({ where: { editionId: e.id }, orderBy: [{ day: "asc" }, { startTime: "asc" }], include: { category: true } });
-  const days = [...new Map(items.map((i) => [i.day.toISOString(), i.day])).values()];
+export default function SchedulePage() {
+  const { t, L, edition: e, db } = useApp();
+  const items = sortBy(db.schedule.filter((s) => s.editionId === e.id), (s) => s.day + s.startTime).map((s) => ({ ...s, category: byId(db.categories, s.categoryId) }));
+  const days = [...new Set(items.map((i) => i.day))];
   return (
     <>
       <PageHero
@@ -36,14 +33,14 @@ export default async function SchedulePage() {
         </div>
         <div className="grid gap-14 lg:grid-cols-4 lg:gap-8">
           {days.map((d, i) => (
-            <section key={d.toISOString()} aria-labelledby={`day-${i}`}>
+            <section key={d} aria-labelledby={`day-${i}`}>
               <h2 id={`day-${i}`} className="border-b border-ink pb-5">
                 <span className="eyebrow block">Day {String(i + 1).padStart(2, "0")}</span>
                 <span className="title-3 mt-2 block">{fmtDate(d, { weekday: "long" })}</span>
                 <span className="text-sm text-stone">{fmtDate(d, { day: "numeric", month: "long", year: "numeric" })}</span>
               </h2>
               <ol className="relative mt-2 border-l border-line">
-                {items.filter((x) => x.day.getTime() === d.getTime()).map((x) => (
+                {items.filter((x) => x.day === d).map((x) => (
                   <li key={x.id} className="relative py-5 pl-6">
                     <span className={cn("absolute -left-[4.5px] top-[1.65rem] h-2 w-2 rounded-full ring-4 ring-ivory", TYPE[x.type]?.dot)} aria-hidden />
                     <p className="font-mono text-[11px] tracking-wide text-stone">{x.startTime} – {x.endTime}</p>

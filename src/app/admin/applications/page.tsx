@@ -1,48 +1,50 @@
+"use client";
 import Link from "next/link";
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Download, CheckCheck, Paperclip } from "lucide-react";
-import { db } from "@/lib/db";
-import { getAdminEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { byId, categoriesOf, sortBy } from "@/lib/demo/queries";
+import { bulkApprove } from "@/lib/demo/actions";
+import { exportEntries } from "@/lib/demo/export";
 import { rm, fmtDate, cn } from "@/lib/format";
 import { ORDER_STATUS, PAYMENT_METHODS } from "@/lib/constants";
-import { bulkApproveAction } from "@/app/actions/admin";
 import { AdminTitle, Flash } from "@/components/admin/ui";
 import { StatusBadge } from "@/components/ui/Badge";
 import { SelectAll } from "@/components/admin/SelectAll";
 
-export const metadata = { title: "Applications" };
-
 type SP = { status?: string; q?: string; cat?: string; pay?: string; msg?: string };
 
-export default async function ApplicationsPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
-  const e = await getAdminEdition();
-  const categories = await db.category.findMany({ where: { editionId: e.id }, orderBy: { sortOrder: "asc" } });
-  const orders = await db.order.findMany({
-    where: {
-      editionId: e.id,
-      ...(sp.status ? { status: sp.status } : {}),
-      ...(sp.pay ? { paymentMethod: sp.pay } : {}),
-      ...(sp.q ? { OR: [{ orderNo: { contains: sp.q } }, { organization: { name: { contains: sp.q } } }, { entries: { some: { members: { some: { participant: { fullName: { contains: sp.q } } } } } } }] } : {}),
-      ...(sp.cat ? { entries: { some: { class: { category: { code: sp.cat } } } } } : {}),
-    },
-    include: { organization: true, entries: { include: { class: true } }, payments: { orderBy: { createdAt: "desc" }, take: 1 } },
-    orderBy: { createdAt: "desc" },
+export default function ApplicationsPage() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const [msg, setMsg] = useState<string>();
+  const sp: SP = Object.fromEntries([...params.entries()].filter(([, v]) => v));
+  const { db, adminEd: e } = useApp();
+  const categories = categoriesOf(db, e.id);
+  const q = (sp.q ?? "").toLowerCase();
+  const all = sortBy(db.orders.filter((o) => o.editionId === e.id), (o) => o.createdAt, -1).map((o) => {
+    const entries = db.entries.filter((x) => x.orderId === o.id).map((x) => ({ ...x, class: byId(db.classes, x.classId)! }));
+    return { ...o, organization: byId(db.organizations, o.organizationId)!, entries, payments: sortBy(db.payments.filter((p) => p.orderId === o.id), (p) => p.createdAt, -1).slice(0, 1) };
   });
-  const counts = await db.order.groupBy({ by: ["status"], where: { editionId: e.id }, _count: true });
-  const countOf = (s: string) => counts.find((c) => c.status === s)?._count ?? 0;
+  const orders = all.filter((o) =>
+    (!sp.status || o.status === sp.status) && (!sp.pay || o.paymentMethod === sp.pay)
+    && (!sp.cat || o.entries.some((x) => byId(db.categories, x.class.categoryId)?.code === sp.cat))
+    && (!q || o.orderNo.toLowerCase().includes(q) || o.organization.name.toLowerCase().includes(q)
+      || o.entries.some((x) => db.entryMembers.some((m) => m.entryId === x.id && byId(db.participants, m.participantId)?.fullName.toLowerCase().includes(q)))));
+  const countOf = (s: string) => all.filter((o) => o.status === s).length;
   const qs = (patch: Partial<SP>) => "?" + new URLSearchParams(Object.entries({ ...sp, msg: undefined, ...patch }).filter(([, v]) => v) as [string, string][]).toString();
-  const exportQs = new URLSearchParams(Object.entries({ status: sp.status, cat: sp.cat, edition: e.id }).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
     <div>
-      <Flash msg={sp.msg} />
+      <Flash msg={msg ?? sp.msg} />
       <AdminTitle
         title="Applications"
         sub={`CM${e.year} · ${orders.length} shown`}
         action={
           <div className="flex gap-2">
-            <a href={`/api/admin/export?format=xlsx&${exportQs}`} className="btn-outline btn-sm"><Download size={14} /> Excel</a>
-            <a href={`/api/admin/export?format=csv&${exportQs}`} className="btn-outline btn-sm"><Download size={14} /> CSV</a>
+            <button onClick={() => exportEntries(db, e.id, { status: sp.status, cat: sp.cat }, "excel")} className="btn-outline btn-sm"><Download size={14} /> Excel</button>
+            <button onClick={() => exportEntries(db, e.id, { status: sp.status, cat: sp.cat }, "csv")} className="btn-outline btn-sm"><Download size={14} /> CSV</button>
           </div>
         }
       />
@@ -52,7 +54,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
           <Link key={k} href={qs({ status: k })} className={cn("-mb-px px-3 py-2 text-sm", sp.status === k ? "border-b-2 border-ink font-semibold" : "text-stone hover:text-ink")}>{v.label.split(" ·")[0]} <span className="text-xs text-stone">{countOf(k)}</span></Link>
         ))}
       </div>
-      <form className="mb-4 flex flex-wrap gap-2">
+      <form key={params.toString()} onSubmit={(ev) => { ev.preventDefault(); const f = new FormData(ev.currentTarget); router.push("?" + new URLSearchParams([...f.entries()].filter(([, v]) => v).map(([k, v]) => [k, String(v)])).toString()); }} className="mb-4 flex flex-wrap gap-2">
         {sp.status && <input type="hidden" name="status" value={sp.status} />}
         <input name="q" defaultValue={sp.q} placeholder="Search order no., hotel, competitor…" className="input max-w-xs" aria-label="Search" />
         <select name="cat" defaultValue={sp.cat ?? ""} className="input max-w-48" aria-label="Category"><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.code}>{c.nameEn}</option>)}</select>
@@ -61,7 +63,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         {(sp.q || sp.cat || sp.pay) && <Link href={qs({ q: undefined, cat: undefined, pay: undefined })} className="self-center text-xs text-stone">Clear</Link>}
       </form>
 
-      <form id="bulk" action={bulkApproveAction}>
+      <form id="bulk" action={(fd) => { const r = bulkApprove(fd.getAll("ids").map(String)); setMsg(r.message); document.querySelectorAll<HTMLInputElement>("#bulk input[type=checkbox]").forEach((c) => (c.checked = false)); }}>
         <div className="overflow-x-auto border border-line bg-white">
           <table className="w-full min-w-[900px] text-sm">
             <thead className="border-b border-line bg-ivory text-left text-[10px] uppercase tracking-[0.16em] text-stone">
@@ -71,7 +73,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
               {orders.map((o) => (
                 <tr key={o.id} className="hover:bg-ivory">
                   <td className="px-4 py-3"><input type="checkbox" name="ids" value={o.id} aria-label={`Select ${o.orderNo}`} className="h-4 w-4 accent-ink" /></td>
-                  <td className="px-3 py-3"><Link href={`/admin/applications/${o.id}`} className="font-mono text-xs font-semibold hover:text-gold-deep">{o.orderNo}</Link></td>
+                  <td className="px-3 py-3"><Link href={`/admin/application/?id=${o.id}`} className="font-mono text-xs font-semibold hover:text-gold-deep">{o.orderNo}</Link></td>
                   <td className="px-3 py-3">{o.organization.name}{!o.organization.isMember && <span className="ml-1 text-[10px] text-stone">(non-member)</span>}</td>
                   <td className="px-3 py-3"><div className="flex max-w-56 flex-wrap gap-1">{o.entries.map((x) => <span key={x.id} className={cn("rounded px-1.5 py-0.5 font-mono text-[10px]", x.status === "APPROVED" ? "bg-pandan/10 text-pandan" : x.status === "REJECTED" ? "bg-chilli/[0.06] text-chilli line-through" : "bg-cream")}>{x.class.code}</span>)}</div></td>
                   <td className="px-3 py-3 tabular-nums">{rm(o.total)}</td>

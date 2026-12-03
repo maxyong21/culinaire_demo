@@ -1,25 +1,22 @@
 "use client";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { UserPlus } from "lucide-react";
-import { addParticipantAction } from "@/app/actions/shop";
+import { addParticipant } from "@/lib/demo/actions";
 
 export function RosterAdd() {
   const [f, setF] = useState({ fullName: "", icOrPassport: "", position: "", email: "" });
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
   return (
     <form
       className="grid gap-3 border-l-2 border-gold bg-callout p-5 md:grid-cols-[1.4fr_1fr_1fr_1.2fr_auto]"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await addParticipantAction(f);
+          const r = addParticipant(f);
           if (r.error) return setErr(r.error);
           setErr(null);
           setF({ fullName: "", icOrPassport: "", position: "", email: "" });
-          router.refresh();
         });
       }}
     >

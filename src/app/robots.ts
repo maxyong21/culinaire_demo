@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 
-// Demo build: disallow indexing. In production switch to allow + sitemap.
+export const dynamic = "force-static";
+
+// Demo build: keep out of search engines.
 export default function robots(): MetadataRoute.Robots {
   return { rules: { userAgent: "*", disallow: "/" } };
 }

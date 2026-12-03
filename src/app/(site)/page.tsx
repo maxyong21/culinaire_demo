@@ -1,9 +1,9 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { db } from "@/lib/db";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition, regState } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { categoriesOf, judgesOf, medalTable, publishedNews, regState, sortBy, sponsorsOf, editionYear } from "@/lib/demo/queries";
 import { fmtDate, fmtRange, ordinal, cn } from "@/lib/format";
 import { IMG, categoryImage, portraitFor } from "@/lib/imagery";
 import { Countdown } from "@/components/site/Countdown";
@@ -12,36 +12,23 @@ import { Section } from "@/components/ui/Section";
 import { Heading } from "@/components/ui/Heading";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 
-export default async function HomePage() {
-  const [{ t, L, locale }, e] = await Promise.all([getT(), getActiveEdition()]);
-  if (!e) return <div className="container-x py-24">No edition configured.</div>;
-  const [categories, news, judges, sponsors, archived, classCount, gala, medals] = await Promise.all([
-    db.category.findMany({ where: { editionId: e.id }, orderBy: { sortOrder: "asc" }, include: { _count: { select: { classes: true } } } }),
-    db.newsPost.findMany({ where: { publishedAt: { not: null } }, orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }], take: 3, include: { edition: true } }),
-    db.editionJudge.findMany({ where: { editionId: e.id }, include: { judge: true }, orderBy: { sortOrder: "asc" } }),
-    db.editionSponsor.findMany({ where: { editionId: e.id, tier: { in: ["TITLE", "PLATINUM", "GOLD"] } }, include: { sponsor: true }, orderBy: { sortOrder: "asc" } }),
-    db.edition.findMany({ where: { status: "ARCHIVED" }, orderBy: { year: "desc" } }),
-    db.competitionClass.count({ where: { editionId: e.id } }),
-    db.scheduleItem.findFirst({ where: { editionId: e.id, type: "CEREMONY" }, orderBy: [{ day: "desc" }, { startTime: "desc" }] }),
-    db.result.groupBy({ by: ["organizationName", "award"], where: { published: true, award: { in: ["GOLD", "SILVER", "BRONZE"] } }, _count: true }),
-  ]);
+export default function HomePage() {
+  const { t, L, locale, edition: e, db } = useApp();
+  const categories = categoriesOf(db, e.id).map((c) => ({ ...c, _count: { classes: db.classes.filter((k) => k.categoryId === c.id).length } }));
+  const news = publishedNews(db).slice(0, 3).map((n) => ({ ...n, edition: n.editionId ? { year: editionYear(db, n.editionId) } : null }));
+  const judges = judgesOf(db, e.id);
+  const sponsors = sponsorsOf(db, e.id, ["TITLE", "PLATINUM", "GOLD"]);
+  const archived = sortBy(db.editions.filter((x) => x.status === "ARCHIVED"), (x) => x.year, -1);
+  const classCount = db.classes.filter((k) => k.editionId === e.id).length;
+  const gala = sortBy(db.schedule.filter((s) => s.editionId === e.id && s.type === "CEREMONY"), (s) => s.day + s.startTime, -1)[0];
   const st = regState(e);
   const regOpen = st === "OPEN" || st === "CLOSING";
   const countries = new Set(judges.map((j) => j.judge.country)).size;
   const title = sponsors.find((s) => s.tier === "TITLE");
-
-  // All-time medal leaders (derived from published results)
-  const table: Record<string, { G: number; S: number; B: number }> = {};
-  for (const r of medals) {
-    table[r.organizationName] ??= { G: 0, S: 0, B: 0 };
-    table[r.organizationName][r.award[0] as "G" | "S" | "B"] += r._count;
-  }
-  const leaders = Object.entries(table).sort((a, b) => b[1].G - a[1].G || b[1].S - a[1].S).slice(0, 5);
+  const leaders = medalTable(db).slice(0, 5);
   const last = archived[0];
-  const lastGolds = last
-    ? await db.result.groupBy({ by: ["organizationName"], where: { editionId: last.id, published: true, award: "GOLD" }, _count: true, orderBy: { _count: { organizationName: "desc" } }, take: 1 })
-    : [];
-  const champion = lastGolds[0];
+  const lastGold = last ? medalTable(db, (r) => r.editionId === last.id && r.award === "GOLD")[0] : undefined;
+  const champion = lastGold ? { organizationName: lastGold[0], _count: lastGold[1].G } : undefined;
 
   const stats = [
     [ordinal(e.ordinal), t("edition_label")],
@@ -51,10 +38,10 @@ export default async function HomePage() {
     ...(countries > 1 ? [[String(countries), t("jury_countries")]] : []),
   ];
   const dates = [
-    { k: "Registration opens", v: fmtDate(e.regOpensAt, { day: "numeric", month: "long", year: "numeric" }), done: new Date() > e.regOpensAt },
-    { k: "Registration closes", v: fmtDate(e.regClosesAt, { day: "numeric", month: "long", year: "numeric" }), done: new Date() > e.regClosesAt },
-    { k: "Competition days", v: fmtRange(e.startDate, e.endDate), done: new Date() > e.startDate },
-    { k: gala ? L(gala, "title") : "Awards ceremony", v: gala ? `${fmtDate(gala.day, { day: "numeric", month: "long" })} · ${gala.startTime}` : fmtDate(e.endDate), done: new Date() > e.endDate },
+    { k: "Registration opens", v: fmtDate(e.regOpensAt, { day: "numeric", month: "long", year: "numeric" }), done: Date.now() > new Date(e.regOpensAt).getTime() },
+    { k: "Registration closes", v: fmtDate(e.regClosesAt, { day: "numeric", month: "long", year: "numeric" }), done: Date.now() > new Date(e.regClosesAt).getTime() },
+    { k: "Competition days", v: fmtRange(e.startDate, e.endDate), done: Date.now() > new Date(e.startDate).getTime() },
+    { k: gala ? L(gala, "title") : "Awards ceremony", v: gala ? `${fmtDate(gala.day, { day: "numeric", month: "long" })} · ${gala.startTime}` : fmtDate(e.endDate), done: Date.now() > new Date(e.endDate).getTime() },
   ];
 
   return (
@@ -79,7 +66,7 @@ export default async function HomePage() {
               </dl>
               <div>
                 <p className="caption mb-4 text-ivory/50!">{t("countdown_to")} CM{e.year}</p>
-                <Countdown target={e.startDate.toISOString()} labels={[t("days"), t("hours"), t("minutes"), t("seconds")]} />
+                <Countdown target={e.startDate} labels={[t("days"), t("hours"), t("minutes"), t("seconds")]} />
               </div>
             </div>
             <div className="flex flex-wrap gap-3">

@@ -1,13 +1,12 @@
+"use client";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { getActiveEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
 import { PageHero } from "@/components/site/PageHero";
 import { ContactForm } from "@/components/site/ContactForm";
 
-export const metadata = { title: "Contact" };
-
-export default async function ContactPage() {
-  const e = await getActiveEdition();
+export default function ContactPage() {
+  const { edition: e } = useApp();
   return (
     <>
       <PageHero variant="minimal" eyebrow="Secretariat" title="Contact" subtitle="Questions about registration, partnership, tickets or media — the secretariat is here to help." />

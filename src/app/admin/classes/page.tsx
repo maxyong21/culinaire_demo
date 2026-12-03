@@ -1,16 +1,13 @@
-import { db } from "@/lib/db";
-import { getAdminEdition, slotUsage } from "@/server/edition";
-import { createClassAction, updateClassAction } from "@/app/actions/admin";
+"use client";
+import { useApp, fdo } from "@/lib/demo/hooks";
+import { categoriesOf, classesOf, slotUsage } from "@/lib/demo/queries";
+import { createClass, updateClass } from "@/lib/demo/actions";
 import { AdminTitle, Panel } from "@/components/admin/ui";
 
-export const metadata = { title: "Categories & classes" };
-
-export default async function ClassesAdmin() {
-  const e = await getAdminEdition();
-  const [cats, usage] = await Promise.all([
-    db.category.findMany({ where: { editionId: e.id }, orderBy: { sortOrder: "asc" }, include: { classes: { orderBy: { sortOrder: "asc" } } } }),
-    slotUsage(e.id),
-  ]);
+export default function ClassesAdmin() {
+  const { db, adminEd: e } = useApp();
+  const cats = categoriesOf(db, e.id).map((c) => ({ ...c, classes: classesOf(db, c.id) }));
+  const usage = slotUsage(db, e.id);
   return (
     <div>
       <AdminTitle title="Categories & classes" sub={`CM${e.year} · edit fees, slot limits and availability. Changes go live immediately.`} />
@@ -24,9 +21,9 @@ export default async function ClassesAdmin() {
                   {c.classes.map((k) => (
                     <tr key={k.id}>
                       <td colSpan={9} className="p-0">
-                        <form action={updateClassAction.bind(null, k.id)} className="grid grid-cols-[70px_1fr_100px_110px_70px_70px_60px_50px_70px] items-center gap-2 px-4 py-2">
+                        <form action={(fd) => updateClass(k.id, { ...fdo(fd), isOpen: fd.get("isOpen") === "on" })} className="grid grid-cols-[70px_1fr_100px_110px_70px_70px_60px_50px_70px] items-center gap-2 px-4 py-2">
                           <span className="font-mono text-xs text-gold-deep">{k.code}</span>
-                          <input name="nameEn" defaultValue={k.nameEn} className="input py-1.5!" aria-label={`${k.code} name`} />
+                          <input key={k.nameEn} name="nameEn" defaultValue={k.nameEn} className="input py-1.5!" aria-label={`${k.code} name`} />
                           <input name="feeMember" type="number" step="1" defaultValue={k.feeMember / 100} className="input py-1.5!" aria-label="Member fee" />
                           <input name="feeNonMember" type="number" step="1" defaultValue={k.feeNonMember / 100} className="input py-1.5!" aria-label="Non-member fee" />
                           <input name="slotLimit" type="number" defaultValue={k.slotLimit} className="input py-1.5!" aria-label="Slot limit" />
@@ -41,7 +38,7 @@ export default async function ClassesAdmin() {
                 </tbody>
               </table>
             </div>
-            <form action={createClassAction} className="flex flex-wrap items-end gap-2 border-t border-dashed border-line bg-cream/30 px-4 py-3 text-xs">
+            <form action={(fd) => createClass({ ...fdo(fd), team: fd.get("team") === "on" })} className="flex flex-wrap items-end gap-2 border-t border-dashed border-line bg-cream/30 px-4 py-3 text-xs">
               <input type="hidden" name="categoryId" value={c.id} />
               <span className="self-center font-semibold text-stone">+ New class</span>
               <input name="code" placeholder={`${c.code}-0${c.classes.length + 1}`} className="input w-24! py-1.5!" aria-label="Code" />

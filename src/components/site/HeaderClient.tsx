@@ -1,21 +1,20 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { Menu, X, ShoppingBag, User, ChevronDown, ArrowUpRight } from "lucide-react";
-import { setLocaleAction } from "@/app/actions/auth";
+import { setLocale } from "@/lib/demo/actions";
 import { cn } from "@/lib/format";
 import { Logo } from "./Logo";
 
 type NavItem = { href: string; label: string };
 
 export function LocaleSwitch({ locale, light }: { locale: "en" | "ms"; light?: boolean }) {
-  const [pending, start] = useTransition();
   return (
     <button
       type="button"
-      onClick={() => start(() => setLocaleAction(locale === "en" ? "ms" : "en"))}
-      className={cn("inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.16em]", light ? "text-ivory/70 hover:text-ivory" : "text-stone hover:text-ink", pending && "opacity-50")}
+      onClick={() => setLocale(locale === "en" ? "ms" : "en")}
+      className={cn("inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.16em]", light ? "text-ivory/70 hover:text-ivory" : "text-stone hover:text-ink")}
       aria-label={locale === "en" ? "Tukar ke Bahasa Malaysia" : "Switch to English"}
     >
       <span className={locale === "en" ? (light ? "text-gold-light" : "text-gold-deep") : ""}>EN</span>

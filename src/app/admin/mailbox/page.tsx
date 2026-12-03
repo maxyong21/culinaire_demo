@@ -1,13 +1,15 @@
+"use client";
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { useSearchParams } from "next/navigation";
+import { useApp } from "@/lib/demo/hooks";
+import { sortBy } from "@/lib/demo/queries";
 import { fmtDateTime, cn } from "@/lib/format";
 import { AdminTitle, Panel } from "@/components/admin/ui";
 
-export const metadata = { title: "Mailbox" };
-
-export default async function Mailbox({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  const { id } = await searchParams;
-  const mails = await db.emailLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+export default function Mailbox() {
+  const id = useSearchParams().get("id");
+  const { db } = useApp();
+  const mails = sortBy(db.emailLog, (m) => m.createdAt, -1).slice(0, 100);
   const sel = mails.find((m) => m.id === id) ?? mails[0];
   return (
     <div>

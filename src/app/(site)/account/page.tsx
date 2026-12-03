@@ -1,23 +1,19 @@
+"use client";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { QrCode, ArrowRight, AlertCircle } from "lucide-react";
-import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
-import { getActiveEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { orderFull, sortBy } from "@/lib/demo/queries";
 import { rm, fmtDate } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/Badge";
 
-export const metadata = { title: "My Account" };
-
-export default async function AccountPage() {
-  const s = await requireUser("/account");
-  if (s.role === "ADMIN") redirect("/admin");
-  const e = await getActiveEdition();
-  const orders = await db.order.findMany({
-    where: { userId: s.uid },
-    orderBy: { createdAt: "desc" },
-    include: { entries: { include: { class: true, members: { include: { participant: true } } } }, payments: { orderBy: { createdAt: "desc" }, take: 1 }, edition: true },
-  });
+export default function AccountPage() {
+  const { session: s, db, edition: e } = useApp();
+  const router = useRouter();
+  const isAdmin = s?.role === "ADMIN";
+  useEffect(() => { if (isAdmin) router.replace("/admin/"); }, [isAdmin, router]);
+  const orders = sortBy(db.orders.filter((o) => o.userId === s?.uid), (o) => o.createdAt, -1).map((o) => orderFull(db, o));
   const entries = orders.filter((o) => o.status !== "CANCELLED").flatMap((o) => o.entries.map((en) => ({ ...en, order: o })));
   const stats = {
     total: entries.length,
@@ -27,12 +23,12 @@ export default async function AccountPage() {
   };
   const actions = orders.filter((o) => (o.status === "PENDING_PAYMENT") || (o.paymentMethod === "INVOICE" && o.payments[0]?.status === "AWAITING_VERIFICATION" && !o.payments[0]?.proofUrl));
 
-  const passLink = (id: string) => <Link href={`/account/entries/${id}`} className="btn-link text-gold-deep!"><QrCode size={13} /> Pass</Link>;
+  const passLink = (id: string) => <Link href={`/account/pass/?id=${id}`} className="btn-link text-gold-deep!"><QrCode size={13} /> Pass</Link>;
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-8">
         <div>
-          <p className="eyebrow">CM{e?.year} · Competitor portal</p>
+          <p className="eyebrow">CM{e.year} · Competitor portal</p>
           <h1 className="title-1 mt-4">Dashboard</h1>
         </div>
         <Link href="/competition" className="btn-primary btn-sm">+ Register more classes</Link>
@@ -47,7 +43,7 @@ export default async function AccountPage() {
       {actions.length > 0 && (
         <div className="mt-8 space-y-2">
           {actions.map((o) => (
-            <Link key={o.id} href={o.status === "PENDING_PAYMENT" ? `/checkout/pay/${o.orderNo}` : `/account/orders/${o.orderNo}`} className="flex items-center gap-4 border-l-2 border-chilli bg-chilli/[0.05] px-5 py-4 text-sm transition hover:bg-chilli/10">
+            <Link key={o.id} href={o.status === "PENDING_PAYMENT" ? `/checkout/pay/?no=${o.orderNo}` : `/account/order/?no=${o.orderNo}`} className="flex items-center gap-4 border-l-2 border-chilli bg-chilli/[0.05] px-5 py-4 text-sm transition hover:bg-chilli/10">
               <AlertCircle size={17} strokeWidth={1.6} className="shrink-0 text-chilli" />
               <span className="flex-1"><b className="font-mono">{o.orderNo}</b> — {o.status === "PENDING_PAYMENT" ? "payment not completed" : "upload your proof of payment"}</span>
               <ArrowRight size={15} />
@@ -95,7 +91,7 @@ export default async function AccountPage() {
         <div className="border-t border-line">
           {orders.length === 0 && <p className="py-6 text-sm text-stone">No orders yet.</p>}
           {orders.map((o) => (
-            <Link key={o.id} href={`/account/orders/${o.orderNo}`} className="group flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-5 text-sm transition hover:bg-white">
+            <Link key={o.id} href={`/account/order/?no=${o.orderNo}`} className="group flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-5 text-sm transition hover:bg-white">
               <span className="font-mono font-semibold group-hover:text-gold-deep">{o.orderNo}</span>
               <span className="text-stone">{fmtDate(o.createdAt)} · {o.entries.length} entries</span>
               <span className="numeral ml-auto whitespace-nowrap text-lg">{rm(o.total)}</span>

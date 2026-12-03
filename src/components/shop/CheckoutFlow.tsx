@@ -2,7 +2,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, UserPlus, Landmark, CreditCard, Wallet, FileText, ArrowLeft, ArrowRight, Lock } from "lucide-react";
-import { addParticipantAction, submitCheckoutAction } from "@/app/actions/shop";
+import Link from "next/link";
+import { addParticipant, submitCheckout } from "@/lib/demo/actions";
 import { rm, cn } from "@/lib/format";
 
 export type Slot = { key: string; classId: string; code: string; name: string; fee: number; min: number; max: number; team: boolean };
@@ -58,7 +59,7 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
 
   const addPerson = () =>
     start(async () => {
-      const r = await addParticipantAction(np);
+      const r = addParticipant(np);
       if (r.error) return setError(r.error);
       setRoster((x) => [...x, r.participant!]);
       setNp({ fullName: "", icOrPassport: "", position: "" });
@@ -70,13 +71,13 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
     start(async () => {
       setError(null);
       if (!agree) return setError("Please accept the competition rules and terms.");
-      const r = await submitCheckoutAction({
+      const r = submitCheckout({
         entries: slots.map((s) => ({ classId: s.classId, members: assign[s.key].filter(Boolean) })),
         ...billing,
         paymentMethod: method,
         agree: true,
       });
-      if (r.needLogin) return router.push("/login?next=/checkout");
+      if (r.needLogin) return router.push("/login/?next=/checkout/");
       if (r.error) return setError(r.error);
       if (r.redirectTo) router.push(r.redirectTo);
     });
@@ -188,14 +189,14 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
             )}
             <label className="mt-8 flex items-start gap-3 border-t border-line pt-6 text-sm">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-ink" />
-              <span>I confirm the competitor details are correct and that all competitors have read and accept the <a href="/rules" className="font-semibold underline" target="_blank">CM rules &amp; regulations</a> and the privacy notice (PDPA).</span>
+              <span>I confirm the competitor details are correct and that all competitors have read and accept the <Link href="/rules" className="font-semibold underline" target="_blank">CM rules &amp; regulations</Link> and the privacy notice (PDPA).</span>
             </label>
           </section>
         )}
 
         {error && <p role="alert" className="mt-5 border-l-2 border-chilli bg-chilli/[0.06] p-3 text-sm text-chilli">{error}</p>}
         <div className="mt-10 flex justify-between gap-3">
-          {step > 0 ? <button type="button" className="btn-outline" onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button> : <a href="/cart" className="btn-outline"><ArrowLeft size={16} /> Cart</a>}
+          {step > 0 ? <button type="button" className="btn-outline" onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button> : <Link href="/cart" className="btn-outline"><ArrowLeft size={16} /> Cart</Link>}
           {step < 2 ? (
             <button type="button" className="btn-dark" onClick={() => go(step + 1)}>Continue <ArrowRight size={16} /></button>
           ) : (

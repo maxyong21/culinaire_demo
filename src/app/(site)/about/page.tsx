@@ -1,14 +1,12 @@
+"use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { db } from "@/lib/db";
-import { getActiveEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
 import { ordinal } from "@/lib/format";
 import { IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
 import { Section } from "@/components/ui/Section";
 import { MediaFrame } from "@/components/ui/MediaFrame";
-
-export const metadata = { title: "About" };
 
 const PILLARS = [
   ["Craft", "Six disciplines — from plated cuisine and pastry to mixology, coffee and artistic showpieces — each with its own classes and rule books."],
@@ -16,12 +14,10 @@ const PILLARS = [
   ["Industry", "Organised by the hotel industry, for hotel and culinary professionals and the students who will follow them."],
 ];
 
-export default async function AboutPage() {
-  const [e, editionsOnline, categories] = await Promise.all([
-    getActiveEdition(),
-    db.edition.count({ where: { status: { not: "DRAFT" } } }),
-    db.category.count({ where: { edition: { status: "ACTIVE" } } }),
-  ]);
+export default function AboutPage() {
+  const { edition: e, db } = useApp();
+  const editionsOnline = db.editions.filter((x) => x.status !== "DRAFT").length;
+  const categories = db.categories.filter((c) => c.editionId === e.id).length;
   const facts = [
     ["1993", "First held"],
     ["Biennial", "Every two years"],

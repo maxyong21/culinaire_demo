@@ -19,7 +19,7 @@ export function fmtDateTime(d: Date | string) {
   });
 }
 
-export function fmtRange(a: Date, b: Date) {
+export function fmtRange(a: Date | string, b: Date | string) {
   const s = new Date(a), e = new Date(b);
   const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear();
   if (sameMonth) return `${s.getDate()}–${fmtDate(e, { day: "numeric", month: "long", year: "numeric" })}`;

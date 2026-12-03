@@ -6,20 +6,34 @@ A working demo of the proposed new Culinaire Malaysia website. It covers the pub
 
 The design direction is "Hybrid Premium": dark cinematic sections alternate with light editorial ones, using Fraunces and Inter type and restrained champagne-gold accents. Photography is from Unsplash; see `public/seed/CREDITS.md`.
 
+**Live demo:** https://maxyong21.github.io/culinaire_demo/
+
+## How this version works (static, no database)
+
+This branch is a **fully static site** hosted on GitHub Pages: there is no server and no database.
+
+- All demo data is hardcoded in `src/data/demo.json`.
+- Logins, the cart, checkout, the mock payments, approvals and every other admin change run in the browser. They are saved in that visitor's `localStorage`.
+- Each visitor starts from the same fresh demo data. **Admin → Settings → Reset demo data** restores it.
+
+The original full-stack version (Next.js server actions, Prisma and SQLite) is preserved on the `fullstack` branch.
+
 ## Run it locally
 
 Requirements: Node.js 20+.
 
 ```bash
-cp .env.example .env   # then set AUTH_SECRET to any long random string
-npm install        # also generates the Prisma client
-npm run db:reset   # creates prisma/dev.db (SQLite) and loads demo data
+npm install
 npm run dev        # http://localhost:3000
 ```
 
-For a production-mode run, use `npm run build && npm start`.
+`npm run build` produces the static site in `out/`.
 
-To reset the demo data at any time, run `npm run db:seed` (it works while the server is running), or go to **Admin → Settings → Reset demo data**.
+## Deploy (GitHub Pages)
+
+Every push to `master` runs `.github/workflows/deploy.yml`, which builds the static export and publishes it.
+
+One-time setup: in the repository, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
 
 ## Demo accounts (password `Demo@2027`)
 
@@ -55,26 +69,15 @@ Mock payment: on the SecurePay **Sandbox** page, click Success, Failure or Timeo
 
 ## Tech
 
-- Next.js 15 (App Router, Server Actions) with TypeScript
+- Next.js 15 (App Router, `output: "export"`) with TypeScript
 - Tailwind CSS v4
-- Prisma ORM, with SQLite locally (switch the provider to PostgreSQL / Neon for hosting)
-- Sessions are signed JWT cookies (`jose`), with route protection in `src/middleware.ts`
-- `qrcode` for entry passes and tickets, and `exceljs` for exports
+- `qrcode` for entry passes and tickets
 
 ```
-prisma/schema.prisma      data model (editions, classes, orders, entries, payments, results …)
-src/server/seed.ts        deterministic demo seed
-src/server/*.ts           domain logic (slot usage, registration, mail, audit)
-src/app/actions/*.ts      server actions (shop, tickets, admin, auth)
+src/data/demo.json        hardcoded demo data (editions, classes, orders, results …)
+src/lib/demo/store.ts     browser store (hardcoded data + this visitor's changes in localStorage)
+src/lib/demo/queries.ts   read helpers (slot usage, medal table, …)
+src/lib/demo/actions.ts   business rules: cart, checkout, payment, approvals, cloning, CMS
 src/app/(site)/…          public site + participant account
 src/app/admin/…           admin back-office
 ```
-
-## Deploying a shareable link (Vercel + Neon)
-
-1. In `prisma/schema.prisma`, set `provider = "postgresql"`.
-2. Create a free Neon database and set `DATABASE_URL`, `AUTH_SECRET` and `DEMO_MODE=true` in Vercel.
-3. Run `npx prisma db push && npm run db:seed` against Neon once.
-4. Deploy. The site sends `noindex` while it is a demo.
-
-Proof-of-payment uploads are stored inline (as data URLs) for the demo. In production, use Vercel Blob or S3.

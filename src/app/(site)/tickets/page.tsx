@@ -1,14 +1,12 @@
-import { getActiveEdition } from "@/server/edition";
+"use client";
+import Image from "next/image";
+import { useApp } from "@/lib/demo/hooks";
 import { fmtRange, rm } from "@/lib/format";
 import { IMG } from "@/lib/imagery";
 import { TicketForm } from "@/components/shop/TicketForm";
-import Image from "next/image";
 
-export const metadata = { title: "Visitor Tickets" };
-
-export default async function TicketsPage() {
-  const e = await getActiveEdition();
-  if (!e) return null;
+export default function TicketsPage() {
+  const { edition: e } = useApp();
   return (
     <div className="grid lg:min-h-[calc(100vh-112px)] lg:grid-cols-2">
       <div className="tone-dark relative flex flex-col justify-end overflow-hidden">

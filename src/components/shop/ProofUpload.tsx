@@ -1,20 +1,17 @@
 "use client";
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
-import { uploadProofAction } from "@/app/actions/shop";
+import { uploadProof } from "@/lib/demo/actions";
 
 export function ProofUpload({ orderNo }: { orderNo: string }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  const router = useRouter();
   return (
     <form
       action={(fd) =>
         start(async () => {
-          const r = await uploadProofAction(orderNo, fd);
+          const r = await uploadProof(orderNo, fd.get("proof") as File | null);
           setMsg(r.error ? { ok: false, t: r.error } : { ok: true, t: r.message ?? "Uploaded" });
-          if (r.ok) router.refresh();
         })
       }
       className="flex flex-wrap items-center gap-3"

@@ -1,34 +1,29 @@
+"use client";
 import Link from "next/link";
 import { ShoppingBag, ArrowRight, Info } from "lucide-react";
-import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth";
-import { getT } from "@/lib/i18n";
-import { getActiveEdition, slotUsage } from "@/server/edition";
-import { getCart } from "@/server/registration";
+import { useApp } from "@/lib/demo/hooks";
+import { useHydrated } from "@/lib/demo/store";
+import { byId, cartOf, slotUsage } from "@/lib/demo/queries";
 import { rm } from "@/lib/format";
 import { CartLines, type CartLine } from "@/components/shop/CartLines";
 
-export const metadata = { title: "Cart" };
-
-export default async function CartPage() {
-  const [session, { L }] = await Promise.all([getSession(), getT()]);
+export default function CartPage() {
+  const { L, session, db, edition } = useApp();
+  const hydrated = useHydrated();
+  if (!hydrated) return <div className="min-h-[50vh]" />;
   if (!session) {
     return (
       <div className="container-x max-w-xl! py-24 text-center">
         <ShoppingBag className="mx-auto text-gold" size={40} strokeWidth={1.3} />
-        <h1 className="mt-4 font-display text-3xl">Your cart</h1>
+        <h1 className="title-1 mt-4">Your cart</h1>
         <p className="mt-2 text-stone">Log in with your hotel account to add competition classes to your cart.</p>
-        <div className="mt-6 flex justify-center gap-3"><Link href="/login?next=/cart" className="btn-dark">Log in</Link><Link href="/competition" className="btn-outline">Browse classes</Link></div>
+        <div className="mt-6 flex justify-center gap-3"><Link href="/login/?next=/cart/" className="btn-dark">Log in</Link><Link href="/competition" className="btn-outline">Browse classes</Link></div>
       </div>
     );
   }
-  const [cart, edition, org] = await Promise.all([
-    getCart(session.uid),
-    getActiveEdition(),
-    session.orgId ? db.organization.findUnique({ where: { id: session.orgId } }) : null,
-  ]);
-  const usage = edition ? await slotUsage(edition.id) : {};
-  const items = cart?.items ?? [];
+  const org = byId(db.organizations, session.orgId);
+  const usage = slotUsage(db, edition.id);
+  const items = (cartOf(db, session.uid)?.items ?? []).map((i) => { const cls = byId(db.classes, i.classId)!; return { ...i, id: i.classId, class: { ...cls, category: byId(db.categories, cls.categoryId)! } }; }).filter((i) => i.class).sort((a, b) => a.class.code.localeCompare(b.class.code));
   const member = org?.isMember ?? false;
   const lines: CartLine[] = items.map((i) => ({
     id: i.id, quantity: i.quantity, code: i.class.code, name: L(i.class, "name"), category: L(i.class.category, "name"),
@@ -46,7 +41,7 @@ export default async function CartPage() {
       <ol className="mb-10 flex items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-stone" aria-label="Progress">
         <li className="text-ink">01 Cart</li><li className="h-px w-8 bg-line-strong" /><li>02 Checkout</li><li className="h-px w-8 bg-line-strong" /><li>03 Payment</li>
       </ol>
-      <p className="eyebrow">CM{edition?.year} registration</p>
+      <p className="eyebrow">CM{edition.year} registration</p>
       <h1 className="title-1 mt-4">Your cart</h1>
       {!lines.length ? (
         <div className="mt-12 border border-dashed border-line-strong bg-white p-16 text-center">

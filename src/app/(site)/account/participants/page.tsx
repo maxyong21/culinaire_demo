@@ -1,16 +1,13 @@
-import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
-import { deleteParticipantAction } from "@/app/actions/shop";
+"use client";
+import { useApp } from "@/lib/demo/hooks";
+import { sortBy } from "@/lib/demo/queries";
+import { deleteParticipant } from "@/lib/demo/actions";
 import { RosterAdd } from "@/components/shop/RosterAdd";
 import { Trash2 } from "lucide-react";
 
-export const metadata = { title: "Team roster" };
-
-export default async function ParticipantsPage() {
-  const s = await requireUser("/account/participants");
-  const list = s.orgId
-    ? await db.participant.findMany({ where: { organizationId: s.orgId }, orderBy: { fullName: "asc" }, include: { _count: { select: { memberships: true } } } })
-    : [];
+export default function ParticipantsPage() {
+  const { session: s, db } = useApp();
+  const list = sortBy(db.participants.filter((p) => p.organizationId === s?.orgId), (p) => p.fullName).map((p) => ({ ...p, _count: { memberships: db.entryMembers.filter((m) => m.participantId === p.id).length } }));
   return (
     <div>
       <div className="border-b border-line pb-8">
@@ -31,7 +28,7 @@ export default async function ParticipantsPage() {
                 <td className="px-3 py-4">{p._count.memberships}</td>
                 <td className="px-3 py-4 text-right">
                   {p._count.memberships === 0 && (
-                    <form action={deleteParticipantAction.bind(null, p.id)}><button className="p-1 text-stone hover:text-chilli" aria-label={`Remove ${p.fullName}`}><Trash2 size={15} /></button></form>
+                    <button onClick={() => deleteParticipant(p.id)} className="p-1 text-stone hover:text-chilli" aria-label={`Remove ${p.fullName}`}><Trash2 size={15} /></button>
                   )}
                 </td>
               </tr>

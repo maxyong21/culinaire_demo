@@ -1,19 +1,17 @@
+"use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { db } from "@/lib/db";
-import { getActiveEdition } from "@/server/edition";
+import { useApp } from "@/lib/demo/hooks";
+import { sponsorsOf } from "@/lib/demo/queries";
 import { SPONSOR_TIERS, TIER_LABEL } from "@/lib/constants";
 import { IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
 import { SponsorLogo } from "@/components/site/SponsorLogo";
 import { cn } from "@/lib/format";
 
-export const metadata = { title: "Sponsors & Partners" };
-
-export default async function SponsorsPage() {
-  const e = await getActiveEdition();
-  if (!e) return null;
-  const sp = await db.editionSponsor.findMany({ where: { editionId: e.id }, include: { sponsor: true }, orderBy: { sortOrder: "asc" } });
+export default function SponsorsPage() {
+  const { edition: e, db } = useApp();
+  const sp = sponsorsOf(db, e.id);
   return (
     <>
       <PageHero eyebrow={`CM${e.year} · ${sp.length} partners`} title="Sponsors & Partners" subtitle="Culinaire Malaysia is made possible by partners who invest in the future of Malaysian hospitality." image={IMG.sponsors} />

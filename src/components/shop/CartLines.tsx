@@ -1,9 +1,8 @@
 "use client";
 import { useTransition, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { updateCartItemAction } from "@/app/actions/shop";
+import { updateCartItem } from "@/lib/demo/actions";
 import { rm, cn } from "@/lib/format";
 
 export type CartLine = { id: string; quantity: number; code: string; name: string; category: string; fee: number; team: string; max: number; left: number };
@@ -11,12 +10,10 @@ export type CartLine = { id: string; quantity: number; code: string; name: strin
 export function CartLines({ lines }: { lines: CartLine[] }) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
-  const router = useRouter();
   const update = (id: string, q: number) =>
     start(async () => {
-      const r = await updateCartItemAction(id, q);
+      const r = updateCartItem(id, q);
       setErr(r.error ?? null);
-      router.refresh();
     });
   return (
     <div className={cn("divide-y divide-line border-y border-line bg-white", pending && "opacity-60")}>
