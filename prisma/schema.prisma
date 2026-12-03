@@ -1,0 +1,387 @@
+// Culinaire Malaysia — data model
+// Local demo uses SQLite (zero setup). For deployment switch provider to "postgresql".
+// Enum-like fields are Strings (SQLite portability); allowed values are typed in src/lib/constants.ts.
+// Money is stored as integer sen (RM 15.00 = 1500).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Edition {
+  id                 String    @id @default(cuid())
+  year               Int       @unique
+  slug               String    @unique
+  name               String
+  ordinal            Int // 17th edition
+  theme              String?
+  status             String    @default("DRAFT") // DRAFT | ACTIVE | ARCHIVED
+  startDate          DateTime
+  endDate            DateTime
+  venueName          String
+  venueAddress       String
+  regOpensAt         DateTime
+  regClosesAt        DateTime
+  regOverride        String? // null | OPEN | CLOSED
+  bannerEn           String?
+  bannerMs           String?
+  summaryEn          String
+  summaryMs          String
+  heroImage          String
+  ticketPriceGeneral Int       @default(1500)
+  ticketPriceStudent Int       @default(1000)
+  clonedFromId       String?
+  createdAt          DateTime  @default(now())
+
+  categories     Category[]
+  classes        CompetitionClass[]
+  judges         EditionJudge[]
+  committee      CommitteeMember[]
+  schedule       ScheduleItem[]
+  sponsors       EditionSponsor[]
+  news           NewsPost[]
+  albums         GalleryAlbum[]
+  orders         Order[]
+  results        Result[]
+  ticketOrders   TicketOrder[]
+  carts          Cart[]
+}
+
+model Category {
+  id            String             @id @default(cuid())
+  editionId     String
+  edition       Edition            @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  slug          String
+  code          String // CA, PB ...
+  nameEn        String
+  nameMs        String
+  descriptionEn String
+  descriptionMs String
+  image         String
+  sortOrder     Int                @default(0)
+  classes       CompetitionClass[]
+  schedule      ScheduleItem[]
+
+  @@unique([editionId, slug])
+}
+
+model CompetitionClass {
+  id               String     @id @default(cuid())
+  editionId        String
+  edition          Edition    @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  categoryId       String
+  category         Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  code             String
+  nameEn           String
+  nameMs           String
+  descriptionEn    String
+  descriptionMs    String
+  entryType        String     @default("INDIVIDUAL") // INDIVIDUAL | TEAM
+  minTeamSize      Int        @default(1)
+  maxTeamSize      Int        @default(1)
+  feeMember        Int
+  feeNonMember     Int
+  slotLimit        Int
+  maxEntriesPerOrg Int?
+  durationMins     Int        @default(60)
+  isOpen           Boolean    @default(true)
+  sortOrder        Int        @default(0)
+  entries          Entry[]
+  cartItems        CartItem[]
+  results          Result[]
+
+  @@unique([editionId, code])
+}
+
+model Organization {
+  id           String        @id @default(cuid())
+  name         String
+  type         String        @default("HOTEL") // HOTEL | RESTAURANT | INSTITUTION | INDEPENDENT
+  isMember     Boolean       @default(false)
+  city         String
+  state        String
+  contactEmail String
+  phone        String
+  address      String?
+  users        User[]
+  participants Participant[]
+  orders       Order[]
+  createdAt    DateTime      @default(now())
+}
+
+model User {
+  id             String        @id @default(cuid())
+  email          String        @unique
+  passwordHash   String
+  name           String
+  role           String        @default("PARTICIPANT") // ADMIN | PARTICIPANT
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  orders         Order[]
+  cart           Cart?
+  createdAt      DateTime      @default(now())
+}
+
+model Participant {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  fullName       String
+  icOrPassport   String
+  position       String
+  email          String?
+  phone          String?
+  nationality    String        @default("Malaysian")
+  memberships    EntryMember[]
+  createdAt      DateTime      @default(now())
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  editionId String
+  edition   Edition    @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id       String           @id @default(cuid())
+  cartId   String
+  cart     Cart             @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  classId  String
+  class    CompetitionClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  quantity Int              @default(1)
+
+  @@unique([cartId, classId])
+}
+
+model Order {
+  id             String       @id @default(cuid())
+  orderNo        String       @unique
+  editionId      String
+  edition        Edition      @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  status         String       @default("PENDING_PAYMENT") // PENDING_PAYMENT | SUBMITTED | APPROVED | PARTIALLY_APPROVED | REJECTED | CANCELLED
+  paymentMethod  String // FPX | CARD | EWALLET | INVOICE
+  total          Int
+  billingName    String
+  billingEmail   String
+  billingPhone   String
+  billingAddress String
+  adminNotes     String?
+  submittedAt    DateTime?
+  reviewedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  entries        Entry[]
+  payments       Payment[]
+}
+
+model Entry {
+  id              String           @id @default(cuid())
+  orderId         String
+  order           Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  classId         String
+  class           CompetitionClass @relation(fields: [classId], references: [id])
+  entryNo         String?
+  status          String           @default("PENDING") // PENDING | APPROVED | REJECTED | WITHDRAWN
+  fee             Int
+  qrToken         String           @unique @default(cuid())
+  rejectionReason String?
+  members         EntryMember[]
+  createdAt       DateTime         @default(now())
+}
+
+model EntryMember {
+  entryId       String
+  entry         Entry       @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  isCaptain     Boolean     @default(false)
+
+  @@id([entryId, participantId])
+}
+
+model Payment {
+  id            String    @id @default(cuid())
+  orderId       String
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method        String
+  status        String    @default("PENDING") // PENDING | SUCCESS | FAILED | AWAITING_VERIFICATION | VERIFIED
+  amount        Int
+  gatewayRef    String?
+  channel       String? // bank / wallet name
+  proofUrl      String?
+  failureReason String?
+  paidAt        DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model Judge {
+  id          String         @id @default(cuid())
+  name        String
+  title       String
+  country     String
+  bioEn       String
+  bioMs       String
+  credentials String
+  editions    EditionJudge[]
+}
+
+model EditionJudge {
+  editionId String
+  edition   Edition @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  judgeId   String
+  judge     Judge   @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  role      String  @default("Judge")
+  sortOrder Int     @default(0)
+
+  @@id([editionId, judgeId])
+}
+
+model CommitteeMember {
+  id           String  @id @default(cuid())
+  editionId    String
+  edition      Edition @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  name         String
+  position     String
+  organisation String
+  sortOrder    Int     @default(0)
+}
+
+model ScheduleItem {
+  id         String    @id @default(cuid())
+  editionId  String
+  edition    Edition   @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  day        DateTime
+  startTime  String
+  endTime    String
+  titleEn    String
+  titleMs    String
+  location   String
+  type       String    @default("COMPETITION") // COMPETITION | CEREMONY | TALK | BREAK
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+}
+
+model Sponsor {
+  id       String           @id @default(cuid())
+  name     String
+  website  String
+  color    String // brand colour for generated placeholder logo
+  initials String
+  editions EditionSponsor[]
+}
+
+model EditionSponsor {
+  editionId String
+  edition   Edition @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  sponsorId String
+  sponsor   Sponsor @relation(fields: [sponsorId], references: [id], onDelete: Cascade)
+  tier      String // TITLE | PLATINUM | GOLD | SILVER | BRONZE | MEDIA
+  sortOrder Int     @default(0)
+
+  @@id([editionId, sponsorId])
+}
+
+model NewsPost {
+  id          String    @id @default(cuid())
+  editionId   String?
+  edition     Edition?  @relation(fields: [editionId], references: [id], onDelete: SetNull)
+  slug        String    @unique
+  titleEn     String
+  titleMs     String
+  excerptEn   String
+  excerptMs   String
+  bodyEn      String
+  bodyMs      String
+  cover       String
+  coverAlt    String
+  publishedAt DateTime?
+  isPinned    Boolean   @default(false)
+}
+
+model GalleryAlbum {
+  id        String         @id @default(cuid())
+  editionId String
+  edition   Edition        @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  title     String
+  images    GalleryImage[]
+}
+
+model GalleryImage {
+  id        String       @id @default(cuid())
+  albumId   String
+  album     GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  sortOrder Int          @default(0)
+}
+
+model Result {
+  id               String           @id @default(cuid())
+  editionId        String
+  edition          Edition          @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  classId          String
+  class            CompetitionClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  award            String // GOLD | SILVER | BRONZE | DIPLOMA
+  isBestInClass    Boolean          @default(false)
+  score            Float?
+  winnerName       String
+  organizationName String
+  published        Boolean          @default(true)
+
+  @@index([editionId, classId])
+  @@index([organizationName])
+}
+
+model TicketOrder {
+  id          String   @id @default(cuid())
+  orderNo     String   @unique
+  editionId   String
+  edition     Edition  @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  buyerName   String
+  buyerEmail  String
+  institution String?
+  status      String   @default("PENDING") // PENDING | PAID | FAILED
+  method      String
+  total       Int
+  createdAt   DateTime @default(now())
+  tickets     Ticket[]
+}
+
+model Ticket {
+  id            String      @id @default(cuid())
+  ticketOrderId String
+  ticketOrder   TicketOrder @relation(fields: [ticketOrderId], references: [id], onDelete: Cascade)
+  type          String // GENERAL | STUDENT
+  qrToken       String      @unique @default(cuid())
+  checkedInAt   DateTime?
+}
+
+model EmailLog {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  html      String
+  template  String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  entity    String
+  entityId  String
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,86 @@
+import Link from "next/link";
+import { ShoppingBag, ArrowRight, Info } from "lucide-react";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { getT } from "@/lib/i18n";
+import { getActiveEdition, slotUsage } from "@/server/edition";
+import { getCart } from "@/server/registration";
+import { rm } from "@/lib/format";
+import { CartLines, type CartLine } from "@/components/shop/CartLines";
+
+export const metadata = { title: "Cart" };
+
+export default async function CartPage() {
+  const [session, { L }] = await Promise.all([getSession(), getT()]);
+  if (!session) {
+    return (
+      <div className="container-x max-w-xl! py-24 text-center">
+        <ShoppingBag className="mx-auto text-gold" size={40} strokeWidth={1.3} />
+        <h1 className="mt-4 font-display text-3xl">Your cart</h1>
+        <p className="mt-2 text-stone">Log in with your hotel account to add competition classes to your cart.</p>
+        <div className="mt-6 flex justify-center gap-3"><Link href="/login?next=/cart" className="btn-dark">Log in</Link><Link href="/competition" className="btn-outline">Browse classes</Link></div>
+      </div>
+    );
+  }
+  const [cart, edition, org] = await Promise.all([
+    getCart(session.uid),
+    getActiveEdition(),
+    session.orgId ? db.organization.findUnique({ where: { id: session.orgId } }) : null,
+  ]);
+  const usage = edition ? await slotUsage(edition.id) : {};
+  const items = cart?.items ?? [];
+  const member = org?.isMember ?? false;
+  const lines: CartLine[] = items.map((i) => ({
+    id: i.id, quantity: i.quantity, code: i.class.code, name: L(i.class, "name"), category: L(i.class.category, "name"),
+    fee: member ? i.class.feeMember : i.class.feeNonMember,
+    team: i.class.entryType === "TEAM" ? `Team of ${i.class.minTeamSize}${i.class.maxTeamSize > i.class.minTeamSize ? `–${i.class.maxTeamSize}` : ""}` : "Individual",
+    max: i.class.maxEntriesPerOrg ?? 9, left: Math.max(0, i.class.slotLimit - (usage[i.classId] ?? 0)),
+  }));
+  const entries = lines.reduce((a, l) => a + l.quantity, 0);
+  const total = lines.reduce((a, l) => a + l.fee * l.quantity, 0);
+  const saving = member ? items.reduce((a, i) => a + (i.class.feeNonMember - i.class.feeMember) * i.quantity, 0) : 0;
+  const blocked = lines.some((l) => l.left < l.quantity);
+
+  return (
+    <div className="container-x py-12 pb-28 lg:pb-12">
+      <p className="eyebrow">CM{edition?.year} registration</p>
+      <h1 className="h-display mt-2 text-4xl sm:text-5xl">Your cart</h1>
+      {!lines.length ? (
+        <div className="mt-10 border border-dashed border-sand bg-white p-12 text-center">
+          <p className="text-stone">Your cart is empty.</p>
+          <Link href="/competition" className="btn-dark mt-5">Browse classes</Link>
+        </div>
+      ) : (
+        <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_360px]">
+          <div>
+            <CartLines lines={lines} />
+            <p className="mt-4 flex items-start gap-2 text-xs text-stone"><Info size={14} className="mt-px shrink-0" /> Slots are reserved when you submit your application (held for 30 minutes while payment is pending).</p>
+          </div>
+          <aside className="card h-fit p-6 lg:sticky lg:top-28">
+            <h2 className="font-display text-xl">Order summary</h2>
+            <dl className="mt-5 space-y-2 text-sm">
+              <div className="flex justify-between"><dt className="text-stone">Organisation</dt><dd className="text-right font-medium">{org?.name ?? "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-stone">Entries</dt><dd>{entries}</dd></div>
+              <div className="flex justify-between"><dt className="text-stone">Pricing</dt><dd>{member ? "Member rate" : "Non-member rate"}</dd></div>
+              {saving > 0 && <div className="flex justify-between text-pandan"><dt>Member savings</dt><dd>−{rm(saving)}</dd></div>}
+            </dl>
+            <div className="mt-5 flex items-baseline justify-between border-t border-sand pt-5">
+              <span className="font-semibold">Total</span><span className="font-display text-3xl">{rm(total)}</span>
+            </div>
+            {blocked ? (
+              <button className="btn-primary mt-6 w-full" disabled>Adjust quantities to continue</button>
+            ) : (
+              <Link href="/checkout" className="btn-primary mt-6 w-full">Proceed to checkout <ArrowRight size={16} /></Link>
+            )}
+            <Link href="/competition" className="mt-3 block text-center text-sm text-stone hover:text-ink">Continue browsing</Link>
+          </aside>
+          {/* mobile sticky bar */}
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-sand bg-white px-5 py-3 shadow-2xl lg:hidden">
+            <div><p className="text-xs text-stone">{entries} entries</p><p className="font-display text-xl">{rm(total)}</p></div>
+            <Link href="/checkout" className="btn-primary" aria-disabled={blocked}>Checkout</Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
