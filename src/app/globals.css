@@ -1,21 +1,32 @@
 @import "tailwindcss";
 
+/* ───────────────────────── Culinaire Malaysia · Hybrid Premium design tokens ───────────────────────── */
 @theme {
+  /* Core palette */
   --color-ink: #16130f;
   --color-ink-soft: #2b2620;
+  --color-charcoal: #201d18;
+  --color-charcoal-deep: #11100e;
   --color-ivory: #faf7f2;
   --color-cream: #f1ebe0;
   --color-sand: #e6dccb;
+  --color-line: #e4dacb;
+  --color-line-strong: #cdbfa9;
+  --color-callout: #f7efdf;
   --color-gold: #b8893a;
-  --color-gold-light: #e9c98a;
+  --color-gold-light: #e2c48a;
   --color-gold-deep: #8a6424;
   --color-chilli: #a8322a;
   --color-chilli-dark: #8a2620;
   --color-pandan: #3f5e4a;
   --color-stone: #6b645b;
+  --color-mist: #edf0ef;
+  --color-slate-ink: #3c5564;
 
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html { scroll-behavior: smooth; }
@@ -24,27 +35,83 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--color-gold-light); color: var(--color-ink); }
+
+/* ───────────── Layout ───────────── */
+@utility container-x { @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10; }
+@utility container-narrow { @apply mx-auto w-full max-w-3xl px-5 sm:px-8; }
+@utility section-y { @apply py-20 md:py-28; }
+@utility section-y-sm { @apply py-14 md:py-20; }
+@utility tone-dark { @apply bg-charcoal-deep text-ivory; }
+@utility tone-ink { @apply bg-ink text-ivory; }
+@utility tone-charcoal { @apply bg-charcoal text-ivory; }
+@utility tone-cream { @apply bg-cream text-ink; }
+@utility tone-light { @apply bg-ivory text-ink; }
+@utility hairline { @apply border-line; }
+
+/* ───────────── Typography ───────────── */
+@utility eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-deep; }
+@utility eyebrow-light { @apply text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-light; }
+@utility h-display { @apply font-display font-light tracking-[-0.015em]; font-variation-settings: "opsz" 144; }
+@utility display-xl { @apply font-display font-light leading-[0.94] tracking-[-0.025em] text-[clamp(3rem,8.2vw,7rem)]; font-variation-settings: "opsz" 144; }
+@utility display { @apply font-display font-light leading-[1] tracking-[-0.02em] text-[clamp(2.5rem,5.4vw,4.6rem)]; font-variation-settings: "opsz" 144; }
+@utility title-1 { @apply font-display font-light leading-[1.05] tracking-[-0.015em] text-[clamp(2.1rem,3.8vw,3.4rem)]; font-variation-settings: "opsz" 120; }
+@utility title-2 { @apply font-display font-normal leading-[1.12] tracking-[-0.01em] text-[clamp(1.6rem,2.6vw,2.3rem)]; font-variation-settings: "opsz" 96; }
+@utility title-3 { @apply font-display font-normal leading-snug text-xl sm:text-2xl; font-variation-settings: "opsz" 48; }
+@utility lead { @apply text-[1.0625rem] leading-[1.7] sm:text-lg; }
+@utility caption { @apply text-[11px] uppercase tracking-[0.18em] text-stone; }
+@utility numeral { @apply font-display font-light tabular-nums; font-variation-settings: "opsz" 144; }
+@utility gold-rule { @apply h-px w-12 bg-gold; }
+@utility link-u { @apply underline decoration-gold/50 decoration-1 underline-offset-[6px] transition-colors hover:decoration-gold; }
+
+/* ───────────── Buttons (size via CSS vars → no utility-order conflicts) ───────────── */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2.5 rounded-[2px] font-semibold uppercase whitespace-nowrap transition duration-300 ease-out disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-gold;
+  padding: var(--btn-py, 0.95rem) var(--btn-px, 1.65rem);
+  font-size: var(--btn-fs, 0.72rem);
+  letter-spacing: 0.16em;
+}
+@utility btn-sm { --btn-py: 0.6rem; --btn-px: 0.95rem; --btn-fs: 0.65rem; }
+@utility btn-lg { --btn-py: 1.15rem; --btn-px: 2.2rem; --btn-fs: 0.75rem; }
+@utility btn-primary { @apply btn bg-chilli text-white hover:bg-chilli-dark; }
+@utility btn-dark { @apply btn bg-ink text-ivory hover:bg-charcoal; }
+@utility btn-gold { @apply btn bg-gold text-charcoal-deep hover:bg-gold-light; }
+@utility btn-outline { @apply btn border border-line-strong bg-transparent text-ink hover:border-ink hover:bg-ink hover:text-ivory; }
+@utility btn-ghost-light { @apply btn border border-white/35 text-white hover:border-white hover:bg-white hover:text-ink; }
+@utility btn-link { @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink transition hover:gap-3 hover:text-gold-deep; }
+
+/* ───────────── Surfaces & forms ───────────── */
+@utility card { @apply rounded-[2px] border border-line bg-white; }
+@utility card-dark { @apply rounded-[2px] border border-white/10 bg-charcoal; }
+@utility callout { @apply border-l-2 border-gold bg-callout p-4 text-sm text-ink-soft; }
+@utility input {
+  @apply w-full rounded-[2px] border border-line bg-white px-3.5 py-3 text-sm text-ink outline-none transition placeholder:text-stone/55 focus:border-gold focus:ring-[3px] focus:ring-gold/15;
+}
+@utility label { @apply mb-2 block text-[10.5px] font-semibold uppercase tracking-[0.18em] text-stone; }
+@utility tag { @apply inline-flex items-center rounded-[2px] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ring-1 ring-inset; }
+@utility code-tag { @apply inline-flex items-center rounded-[2px] bg-ink px-2 py-1 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-gold-light; }
+
+/* ───────────── Long-form ───────────── */
+.prose-news { font-size: 1.0625rem; }
+.prose-news h3 { @apply mt-10 mb-4 font-display text-2xl font-normal; }
+.prose-news p { @apply mb-5 leading-[1.8] text-ink-soft; }
+.prose-news p:first-of-type::first-letter { @apply float-left mr-3 mt-1 font-display text-6xl leading-[0.8] text-gold-deep; }
+.prose-news ul { @apply mb-5 list-disc space-y-2 pl-6 text-ink-soft marker:text-gold; }
+
+/* ───────────── Imagery ───────────── */
+.img-cine { filter: saturate(0.82) contrast(1.06) brightness(0.92); }
+.img-warm { filter: saturate(0.9) contrast(1.03); }
+
+/* ───────────── Motion (restrained, opt-out respected) ───────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-up { animation: fadeUp 1s var(--ease-out-soft) both; }
+  .kenburns { animation: kenburns 22s var(--ease-out-soft) both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes kenburns { from { transform: scale(1.08); } to { transform: scale(1); } }
 }
 
-@utility container-x { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
-@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.22em] text-gold-deep; }
-@utility h-display { @apply font-display font-light tracking-tight; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-sm px-5 py-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-chilli text-white hover:bg-chilli-dark; }
-@utility btn-dark { @apply btn bg-ink text-ivory hover:bg-ink-soft; }
-@utility btn-gold { @apply btn bg-gold text-ink hover:bg-gold-light; }
-@utility btn-outline { @apply btn border border-ink/20 bg-white text-ink hover:border-ink; }
-@utility btn-ghost-light { @apply btn border border-white/40 text-white hover:bg-white/10; }
-@utility btn-sm { @apply px-3 py-2 text-xs; }
-@utility card { @apply rounded-sm border border-sand bg-white; }
-@utility input { @apply w-full rounded-sm border border-sand bg-white px-3 py-2.5 text-sm outline-none transition placeholder:text-stone/60 focus:border-gold focus:ring-2 focus:ring-gold/20; }
-@utility label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-stone; }
-@utility gold-rule { @apply h-px w-16 bg-gold; }
-.prose-news h3 { @apply mt-8 mb-3 font-display text-2xl; }
-.prose-news p { @apply mb-4 leading-relaxed text-ink-soft; }
-.prose-news ul { @apply mb-4 list-disc space-y-1 pl-6 text-ink-soft; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .fade-up { animation: fadeUp 0.8s ease both; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media print {
+  body { background: white; }
 }

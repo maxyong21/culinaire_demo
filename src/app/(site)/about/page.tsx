@@ -1,49 +1,84 @@
-import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
+import { getActiveEdition } from "@/server/edition";
+import { ordinal } from "@/lib/format";
+import { IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
+import { Section } from "@/components/ui/Section";
+import { MediaFrame } from "@/components/ui/MediaFrame";
 
 export const metadata = { title: "About" };
 
-const TIMELINE = [
-  ["1993", "First Culinaire Malaysia held in Kuala Lumpur with 120 competitors."],
-  ["2001", "Pastry & Bakery becomes a stand-alone discipline."],
-  ["2009", "International WACS-accredited jury introduced."],
-  ["2015", "Mixology and Coffee Connoisseur challenges added."],
-  ["2023", "Return after the pandemic hiatus — “Rediscovering Roots”."],
-  ["2025", "Record 16th edition at MITEC with 900+ competitors."],
-  ["2027", "Online registration and a fully digital competitor journey."],
+const PILLARS = [
+  ["Craft", "Six disciplines — from plated cuisine and pastry to mixology, coffee and artistic showpieces — each with its own classes and rule books."],
+  ["Fair competition", "Every entry is assessed by the jury against the criteria published for its class before registration opens."],
+  ["Industry", "Organised by the hotel industry, for hotel and culinary professionals and the students who will follow them."],
 ];
 
 export default async function AboutPage() {
-  const editions = await db.edition.count({ where: { status: { not: "DRAFT" } } });
+  const [e, editionsOnline, categories] = await Promise.all([
+    getActiveEdition(),
+    db.edition.count({ where: { status: { not: "DRAFT" } } }),
+    db.category.count({ where: { edition: { status: "ACTIVE" } } }),
+  ]);
+  const facts = [
+    ["1993", "First held"],
+    ["Biennial", "Every two years"],
+    [e ? ordinal(e.ordinal) : "—", e ? `Edition in ${e.year}` : "Edition"],
+    [String(categories), "Disciplines"],
+    [String(editionsOnline), "Editions online"],
+  ];
   return (
     <>
-      <PageHero eyebrow="Since 1993" title="About Culinaire Malaysia" subtitle="A biennial celebration of culinary craft, organised by the hotel industry for the hotel industry." image="/seed/p16.jpg" />
-      <div className="container-x grid gap-14 py-16 lg:grid-cols-2">
-        <div>
-          <p className="eyebrow">Our story</p>
-          <h2 className="h-display mt-3 text-4xl">The proving ground for Malaysian hospitality talent</h2>
-          <div className="gold-rule mt-5" />
-          <div className="mt-6 space-y-4 leading-relaxed text-ink-soft">
-            <p>Culinaire Malaysia was founded in 1993 by the national hotel industry association to raise culinary standards across Malaysian hotels and to give young professionals a stage to compete against the best.</p>
-            <p>Held every two years, the competition now spans six disciplines — Culinary Arts, Pastry &amp; Bakery, Live Cooking, Mixology, Coffee and Artistic Displays — judged by an international jury to World Association of Chefs&apos; Societies guidelines.</p>
-            <p>For hotels, a Culinaire medal is a mark of kitchen excellence. For competitors, it is often the first step to an international career.</p>
+      <PageHero variant="editorial" eyebrow="Since 1993" title={<>About <em className="italic text-gold-deep">Culinaire</em> Malaysia</>} subtitle="A biennial celebration of culinary craft, organised by the hotel industry for the hotel industry." image={IMG.about} imageAlt="Malaysian dishes served on banana leaf" />
+
+      <Section tone="light">
+        <div className="grid gap-14 lg:grid-cols-[1fr_1fr] lg:gap-24">
+          <div>
+            <p className="eyebrow">Our story</p>
+            <h2 className="title-1 mt-6">The proving ground for Malaysian hospitality talent</h2>
+            <div className="mt-8 h-px w-16 bg-gold" />
           </div>
-          <div className="mt-8 flex gap-3"><Link href="/committee" className="btn-dark">Organising committee</Link><Link href="/editions" className="btn-outline">{editions} editions online</Link></div>
+          <div className="lead space-y-6 text-ink-soft">
+            <p>Culinaire Malaysia was first held in 1993 by Malaysia&apos;s hotel industry to raise culinary standards across hotel kitchens and to give young professionals a stage on which to compete.</p>
+            <p>Held every two years, the competition spans {categories} disciplines and brings hotel teams, independent professionals and culinary students together, class by class, in front of a jury.</p>
+            <p>For hotels, a Culinaire medal is a mark of kitchen excellence; for competitors, it is often the first step of a career.</p>
+          </div>
         </div>
-        <div className="relative aspect-[4/5]"><Image src="/seed/p01.jpg" alt="Chefs collaborating in a hotel kitchen" fill sizes="(min-width:1024px) 50vw, 100vw" className="object-cover" /></div>
-      </div>
-      <section className="bg-ink py-16 text-white">
-        <div className="container-x">
-          <h2 className="h-display mb-10 text-4xl">Milestones</h2>
-          <ol className="grid gap-6 border-l border-gold/40 pl-6 md:grid-cols-7 md:border-l-0 md:border-t md:pl-0 md:pt-6">
-            {TIMELINE.map(([y, t]) => (
-              <li key={y}><p className="font-display text-3xl text-gold-light">{y}</p><p className="mt-2 text-sm text-white/70">{t}</p></li>
-            ))}
-          </ol>
+      </Section>
+
+      <section className="tone-charcoal">
+        <div className="container-x grid grid-cols-2 divide-white/10 sm:grid-cols-3 md:divide-x lg:grid-cols-5">
+          {facts.map(([v, k]) => (
+            <div key={k} className="py-10 md:px-8 md:first:pl-0">
+              <p className="numeral text-4xl text-ivory">{v}</p>
+              <p className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-gold-light/85">{k}</p>
+            </div>
+          ))}
         </div>
       </section>
+
+      <Section tone="cream">
+        <div className="grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+          <MediaFrame src={IMG.intro} alt="A chef's hands finishing plates at the pass" aspect="aspect-[4/5]" sizes="(min-width:1024px) 40vw, 100vw" />
+          <div className="flex flex-col justify-center">
+            <p className="eyebrow">What we stand for</p>
+            <ol className="mt-8 divide-y divide-line-strong/60 border-y border-line-strong/60">
+              {PILLARS.map(([k, v], i) => (
+                <li key={k} className="grid gap-4 py-8 sm:grid-cols-[60px_1fr]">
+                  <span className="font-mono text-xs text-gold-deep">0{i + 1}</span>
+                  <div><h3 className="title-3">{k}</h3><p className="mt-3 text-stone">{v}</p></div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-10 flex flex-wrap gap-3">
+              <Link href="/committee" className="btn-dark">Organising committee <ArrowRight size={14} /></Link>
+              <Link href="/editions" className="btn-outline">Past editions</Link>
+            </div>
+          </div>
+        </div>
+      </Section>
     </>
   );
 }

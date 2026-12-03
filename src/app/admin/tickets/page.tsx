@@ -16,14 +16,14 @@ export default async function TicketsAdmin() {
       <AdminTitle title="Visitor tickets" sub={`CM${e.year} · RM${e.ticketPriceGeneral / 100} general / RM${e.ticketPriceStudent / 100} student`} />
       <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
         {[["Tickets sold", all.length], ["General", all.filter((t) => t.type === "GENERAL").length], ["Student", all.filter((t) => t.type === "STUDENT").length], ["Revenue", rm(paid.reduce((a, o) => a + o.total, 0))]].map(([k, v]) => (
-          <div key={k as string} className="rounded-sm border border-sand bg-white p-5"><p className="text-xs uppercase tracking-wider text-stone">{k}</p><p className="mt-1 font-display text-3xl">{v}</p></div>
+          <div key={k as string} className="border border-line bg-white p-6"><p className="caption">{k}</p><p className="numeral mt-2 whitespace-nowrap text-[2.2rem] leading-none">{v}</p></div>
         ))}
       </div>
       <Panel title="Orders">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wider text-stone"><tr><th className="px-5 py-2">Order</th><th className="px-3 py-2">Buyer</th><th className="px-3 py-2">Tickets</th><th className="px-3 py-2">Total</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Date</th></tr></thead>
-            <tbody className="divide-y divide-sand">
+            <thead className="border-b border-line text-left text-[10px] uppercase tracking-[0.16em] text-stone"><tr><th className="px-5 py-2">Order</th><th className="px-3 py-2">Buyer</th><th className="px-3 py-2">Tickets</th><th className="px-3 py-2">Total</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Date</th></tr></thead>
+            <tbody className="divide-y divide-line">
               {orders.map((o) => (
                 <tr key={o.id}>
                   <td className="px-5 py-2 font-mono text-xs">{o.orderNo}</td>

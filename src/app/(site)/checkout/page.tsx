@@ -25,9 +25,9 @@ export default async function CheckoutPage() {
     })),
   );
   return (
-    <div className="container-x py-12">
+    <div className="container-x py-14 lg:py-20">
       <p className="eyebrow">Secure checkout</p>
-      <h1 className="h-display mb-10 mt-2 text-4xl">Complete your registration</h1>
+      <h1 className="title-1 mb-12 mt-4">Complete your registration</h1>
       <CheckoutFlow
         slots={slots}
         roster={org.participants}

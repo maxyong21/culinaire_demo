@@ -12,8 +12,9 @@ export default async function TicketPay({ params }: { params: Promise<{ orderNo:
   if (!o) notFound();
   if (o.status === "PAID") redirect(`/tickets/${orderNo}`);
   return (
-    <div className="bg-slate-100 py-14">
+    <div className="bg-cream py-16 lg:py-24">
       <div className="container-x">
+        <p className="caption mb-6 text-center">Simulated payment · you are leaving the Culinaire checkout</p>
         <MockGateway method={o.method} amount={rm(o.total)} reference={o.orderNo} merchant={`Culinaire Malaysia ${o.edition.year} Tickets`} pay={payTicketAction.bind(null, orderNo)} />
       </div>
     </div>

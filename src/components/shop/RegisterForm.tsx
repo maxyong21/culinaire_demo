@@ -7,12 +7,13 @@ const STATES = ["Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Paha
 export function RegisterForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(registerAction, undefined);
   return (
-    <form action={action} className="card p-6 sm:p-8">
-      <h1 className="font-display text-3xl">Create an organisation account</h1>
-      <p className="mt-1 text-sm text-stone">One account per hotel or institution. The coordinator can register any number of competitors and classes.</p>
+    <form action={action}>
+      <p className="eyebrow">New organisation</p>
+      <h1 className="title-1 mt-4">Create an account</h1>
+      <p className="mt-3 text-sm text-stone">One account per hotel or institution. The coordinator can register any number of competitors and classes.</p>
       <input type="hidden" name="next" value={next ?? ""} />
       <fieldset className="mt-8">
-        <legend className="mb-3 font-display text-lg">Organisation</legend>
+        <legend className="caption mb-4 w-full border-b border-line pb-3">Organisation</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className="label" htmlFor="orgName">Organisation name</label><input id="orgName" name="orgName" required className="input" placeholder="e.g. Hotel Seri Malaysia" /></div>
           <div><label className="label" htmlFor="orgType">Type</label>
@@ -23,7 +24,7 @@ export function RegisterForm({ next }: { next?: string }) {
         </div>
       </fieldset>
       <fieldset className="mt-8">
-        <legend className="mb-3 font-display text-lg">Coordinator login</legend>
+        <legend className="caption mb-4 w-full border-b border-line pb-3">Coordinator login</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className="label" htmlFor="name">Your name</label><input id="name" name="name" required className="input" /></div>
           <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" /></div>
@@ -31,8 +32,8 @@ export function RegisterForm({ next }: { next?: string }) {
         </div>
       </fieldset>
       {state?.error && <p role="alert" className="mt-4 text-sm text-chilli">{state.error}</p>}
-      <button className="btn-primary mt-8 w-full" disabled={pending}>{pending ? "Creating…" : "Create account"}</button>
-      <p className="mt-4 text-center text-sm text-stone">Already registered? <a href="/login" className="font-semibold text-gold-deep hover:underline">Log in</a></p>
+      <button className="btn-primary btn-lg mt-10 w-full" disabled={pending}>{pending ? "Creating…" : "Create account"}</button>
+      <p className="mt-5 text-sm text-stone">Already registered? <a href="/login" className="font-semibold text-gold-deep hover:underline">Log in</a></p>
     </form>
   );
 }

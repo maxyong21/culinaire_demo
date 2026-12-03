@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n";
 import { fmtDate } from "@/lib/format";
@@ -22,18 +22,36 @@ export default async function NewsDetail({ params }: { params: Promise<{ slug: s
   const { L } = await getT();
   const p = await db.newsPost.findUnique({ where: { slug }, include: { edition: true } });
   if (!p || !p.publishedAt) notFound();
+  const more = await db.newsPost.findMany({ where: { publishedAt: { not: null }, NOT: { id: p.id } }, orderBy: { publishedAt: "desc" }, take: 3 });
   return (
     <article>
-      <div className="container-x max-w-3xl! pt-12">
-        <Link href="/news" className="inline-flex items-center gap-1 text-sm text-stone hover:text-ink"><ChevronLeft size={16} /> All news</Link>
-        <p className="mt-8 text-xs uppercase tracking-wider text-gold-deep">{fmtDate(p.publishedAt)}{p.edition && ` · CM${p.edition.year}`}</p>
-        <h1 className="h-display mt-3 text-4xl leading-tight sm:text-5xl">{L(p, "title")}</h1>
-        <p className="mt-4 text-lg text-stone">{L(p, "excerpt")}</p>
-      </div>
-      <div className="container-x mt-10 max-w-5xl!">
-        <div className="relative aspect-[16/8]"><Image src={p.cover} alt={p.coverAlt} fill priority sizes="100vw" className="object-cover" /></div>
-      </div>
-      <div className="container-x prose-news max-w-3xl! py-12" dangerouslySetInnerHTML={{ __html: sanitize(L(p, "body")) }} />
+      <header className="bg-ivory">
+        <div className="container-narrow pt-12 sm:pt-16">
+          <Link href="/news" className="btn-link"><ArrowLeft size={13} /> Journal</Link>
+          <p className="caption mt-12">{fmtDate(p.publishedAt, { day: "numeric", month: "long", year: "numeric" })}{p.edition && ` · CM${p.edition.year}`}</p>
+          <h1 className="display mt-5">{L(p, "title")}</h1>
+          <p className="lead mt-6 text-stone">{L(p, "excerpt")}</p>
+        </div>
+        <div className="container-x mt-12 max-w-6xl!">
+          <div className="relative aspect-[16/8] overflow-hidden bg-charcoal"><Image src={p.cover} alt={p.coverAlt} fill priority sizes="100vw" className="img-warm object-cover" /></div>
+        </div>
+      </header>
+      <div className="container-narrow prose-news py-14 sm:py-20" dangerouslySetInnerHTML={{ __html: sanitize(L(p, "body")) }} />
+      {more.length > 0 && (
+        <aside className="border-t border-line bg-white">
+          <div className="container-x py-16">
+            <p className="eyebrow mb-8">Continue reading</p>
+            <div className="grid gap-8 md:grid-cols-3">
+              {more.map((n) => (
+                <Link key={n.id} href={`/news/${n.slug}`} className="group border-t border-line pt-5">
+                  <p className="caption">{fmtDate(n.publishedAt!)}</p>
+                  <h2 className="mt-3 font-display text-xl leading-snug transition group-hover:text-gold-deep">{L(n, "title")}</h2>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </aside>
+      )}
     </article>
   );
 }

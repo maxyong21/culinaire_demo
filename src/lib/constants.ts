@@ -51,13 +51,13 @@ export const AWARD_LABEL: Record<string, string> = {
 };
 
 export const TONE_CLASSES: Record<string, string> = {
-  amber: "bg-amber-50 text-amber-800 ring-amber-600/20",
-  blue: "bg-sky-50 text-sky-800 ring-sky-600/20",
-  green: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
-  teal: "bg-teal-50 text-teal-800 ring-teal-600/20",
-  red: "bg-red-50 text-red-800 ring-red-600/20",
-  slate: "bg-stone-100 text-stone-700 ring-stone-500/20",
-  gold: "bg-[#f6ecd6] text-[#7a5518] ring-[#b8893a]/30",
+  amber: "bg-callout text-gold-deep ring-gold/35",
+  blue: "bg-mist text-slate-ink ring-slate-ink/25",
+  green: "bg-pandan/10 text-pandan ring-pandan/30",
+  teal: "bg-pandan/5 text-pandan ring-pandan/20",
+  red: "bg-chilli/[0.07] text-chilli ring-chilli/30",
+  slate: "bg-stone/10 text-stone ring-stone/25",
+  gold: "bg-gold/10 text-gold-deep ring-gold/35",
 };
 
 export const SLOT_HOLD_MINUTES = 30;

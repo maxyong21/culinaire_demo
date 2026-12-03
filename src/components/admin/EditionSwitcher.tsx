@@ -6,8 +6,8 @@ export function EditionSwitcher({ current, editions }: { current: string; editio
   const ref = useRef<HTMLFormElement>(null);
   return (
     <form ref={ref} action={switchAdminEditionAction} className="flex items-center gap-2">
-      <label htmlFor="ed" className="text-xs font-semibold uppercase tracking-wider text-stone">Edition</label>
-      <select id="ed" name="editionId" defaultValue={current} onChange={() => ref.current?.requestSubmit()} className="rounded-sm border border-sand bg-white px-2 py-1.5 font-display text-lg">
+      <label htmlFor="ed" className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone">Edition</label>
+      <select key={current} id="ed" name="editionId" defaultValue={current} onChange={() => ref.current?.requestSubmit()} className="border border-line bg-white py-1 pl-2.5 pr-8 font-display text-lg outline-none focus:border-gold">
         {editions.map((e) => <option key={e.id} value={e.id}>CM{e.year}{e.status === "ACTIVE" ? " · active" : e.status === "DRAFT" ? " · draft" : ""}</option>)}
       </select>
     </form>

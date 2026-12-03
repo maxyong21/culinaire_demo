@@ -14,8 +14,9 @@ export default async function PayPage({ params }: { params: Promise<{ orderNo: s
   if (!order || (order.userId !== s.uid && s.role !== "ADMIN")) notFound();
   if (order.status !== "PENDING_PAYMENT") redirect(`/checkout/result/${orderNo}`);
   return (
-    <div className="bg-slate-100 py-14">
+    <div className="bg-cream py-16 lg:py-24">
       <div className="container-x">
+        <p className="caption mb-6 text-center">Simulated payment · you are leaving the Culinaire checkout</p>
         <MockGateway
           method={order.paymentMethod}
           amount={rm(order.total)}

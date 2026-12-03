@@ -25,14 +25,16 @@ export default async function JudgesAdmin() {
       <div className="grid gap-4 md:grid-cols-2">
         {list.map(({ judge, role }) => (
           <Panel key={judge.id}>
-            <form action={saveJudgeAction} className="grid gap-2 p-4 text-sm">
+            <form action={saveJudgeAction} className="grid gap-2.5 p-5 text-sm">
               <input type="hidden" name="id" value={judge.id} /><input type="hidden" name="editionId" value={e.id} />
-              <div className="flex items-center gap-2"><input name="name" defaultValue={judge.name} className="input font-semibold" aria-label="Name" />{role !== "Judge" && <span className="whitespace-nowrap text-xs text-gold-deep">{role}</span>}</div>
+              <div className="flex items-center gap-2"><input name="name" defaultValue={judge.name} className="input font-semibold" aria-label="Name" />{role !== "Judge" && <span className="tag whitespace-nowrap bg-gold/10 text-gold-deep ring-gold/35">{role}</span>}</div>
               <div className="grid grid-cols-[1fr_120px] gap-2"><input name="title" defaultValue={judge.title} className="input" aria-label="Title" /><input name="country" defaultValue={judge.country} className="input" aria-label="Country" /></div>
               <textarea name="bio" defaultValue={judge.bioEn} rows={2} className="input" aria-label="Biography" />
-              <div className="flex justify-between"><button className="btn-outline btn-sm">Save</button></div>
+              <div><button className="btn-outline btn-sm">Save</button></div>
             </form>
-            <form action={removeJudgeAction.bind(null, e.id, judge.id)} className="-mt-12 flex justify-end px-4 pb-4"><button className="btn btn-sm text-stone hover:text-chilli" aria-label={`Remove ${judge.name}`}><Trash2 size={14} /> Remove from CM{e.year}</button></form>
+            <div className="flex justify-end border-t border-line px-5 py-2.5">
+              <form action={removeJudgeAction.bind(null, e.id, judge.id)}><button className="btn btn-sm text-stone hover:text-chilli" aria-label={`Remove ${judge.name}`}><Trash2 size={13} /> Remove from CM{e.year}</button></form>
+            </div>
           </Panel>
         ))}
       </div>

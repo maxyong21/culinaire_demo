@@ -37,7 +37,7 @@ export function MockGateway({ method, amount, reference, merchant, pay }: { meth
   };
 
   return (
-    <div className="mx-auto max-w-lg overflow-hidden rounded-lg border border-slate-200 bg-white font-sans shadow-xl">
+    <div className="mx-auto max-w-lg overflow-hidden rounded-md border border-slate-200 bg-white font-sans shadow-[0_30px_60px_-30px_rgba(17,16,14,0.45)]">
       <div className="flex items-center justify-between bg-slate-800 px-6 py-4 text-white">
         <span className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck size={18} className="text-emerald-400" /> SecurePay <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-900">SANDBOX</span></span>
         <span className="flex items-center gap-1 text-xs text-slate-300"><Lock size={12} /> 256-bit (simulated)</span>

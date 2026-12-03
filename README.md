@@ -2,13 +2,16 @@
 
 A working demo of the proposed new Culinaire Malaysia website. It covers the public conference site, Shopee-style online registration with a simulated payment gateway, a participant area, and a full admin back-office that manages each biennial edition.
 
-> All organisations, people, judges and sponsors are **fictional**. No real payments are processed and no real emails are sent.
+> **Unofficial pitch prototype.** This project is not affiliated with or endorsed by the Culinaire Malaysia organiser. All organisations, people, judges, results and sponsors are **fictional** demo data. No real payments are processed and no real emails are sent.
+
+The design direction is "Hybrid Premium": dark cinematic sections alternate with light editorial ones, using Fraunces and Inter type and restrained champagne-gold accents. Photography is from Unsplash; see `public/seed/CREDITS.md`.
 
 ## Run it locally
 
 Requirements: Node.js 20+.
 
 ```bash
+cp .env.example .env   # then set AUTH_SECRET to any long random string
 npm install        # also generates the Prisma client
 npm run db:reset   # creates prisma/dev.db (SQLite) and loads demo data
 npm run dev        # http://localhost:3000

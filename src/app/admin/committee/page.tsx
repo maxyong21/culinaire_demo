@@ -13,7 +13,7 @@ export default async function CommitteeAdmin() {
     <div>
       <AdminTitle title="Organising committee" sub={`CM${e.year} · ${list.length} members`} />
       <Panel>
-        <ul className="divide-y divide-sand">
+        <ul className="divide-y divide-line">
           {list.map((m) => (
             <li key={m.id} className="flex items-center gap-2 px-4 py-2">
               <form action={saveCommitteeAction} className="grid flex-1 grid-cols-[1fr_1fr_1.2fr_auto] gap-2">
@@ -27,7 +27,7 @@ export default async function CommitteeAdmin() {
             </li>
           ))}
         </ul>
-        <form action={saveCommitteeAction} className="grid grid-cols-[1fr_1fr_1.2fr_auto] gap-2 border-t border-dashed border-sand bg-cream/30 px-4 py-3">
+        <form action={saveCommitteeAction} className="grid grid-cols-[1fr_1fr_1.2fr_auto] gap-2 border-t border-dashed border-line bg-cream/30 px-4 py-3">
           <input type="hidden" name="editionId" value={e.id} />
           <input name="name" required placeholder="Name" className="input py-1.5!" aria-label="New member name" />
           <input name="position" required placeholder="Position" className="input py-1.5!" aria-label="Position" />

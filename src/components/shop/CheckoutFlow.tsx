@@ -84,32 +84,32 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
   const used = (s: Slot) => new Set(slots.filter((o) => o.classId === s.classId && o.key !== s.key).flatMap((o) => assign[o.key]));
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+    <div className="grid gap-10 lg:grid-cols-[1fr_380px] lg:gap-14">
       <div>
         {/* Stepper */}
-        <ol className="mb-8 flex items-center gap-2 text-sm" aria-label="Checkout steps">
+        <ol className="mb-12 flex items-center gap-3 text-sm" aria-label="Checkout steps">
           {STEPS.map((label, i) => (
             <li key={label} className="flex flex-1 items-center gap-2">
-              <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", i < step ? "border-pandan bg-pandan text-white" : i === step ? "border-ink bg-ink text-white" : "border-sand bg-white text-stone")} aria-current={i === step ? "step" : undefined}>
+              <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold", i < step ? "border-pandan bg-pandan text-white" : i === step ? "border-ink bg-ink text-ivory" : "border-line-strong bg-transparent text-stone")} aria-current={i === step ? "step" : undefined}>
                 {i < step ? <Check size={14} /> : i + 1}
               </span>
-              <span className={cn("hidden sm:inline", i === step ? "font-semibold" : "text-stone")}>{label}</span>
-              {i < STEPS.length - 1 && <span className="h-px flex-1 bg-sand" />}
+              <span className={cn("hidden text-[10.5px] font-semibold uppercase tracking-[0.18em] sm:inline", i === step ? "text-ink" : "text-stone")}>{label}</span>
+              {i < STEPS.length - 1 && <span className="h-px flex-1 bg-line-strong" />}
             </li>
           ))}
         </ol>
 
         {step === 0 && (
           <section aria-labelledby="s1">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
               <div>
-                <h2 id="s1" className="font-display text-2xl">Assign competitors</h2>
-                <p className="text-sm text-stone">Choose who from <b>{orgName}</b> competes in each entry.</p>
+                <h2 id="s1" className="title-2">Assign competitors</h2>
+                <p className="mt-2 text-sm text-stone">Choose who from <b>{orgName}</b> competes in each entry.</p>
               </div>
               <button type="button" onClick={() => setShowAdd((v) => !v)} className="btn-outline btn-sm"><UserPlus size={14} /> Add competitor</button>
             </div>
             {showAdd && (
-              <div className="mb-5 grid gap-3 border border-gold/50 bg-[#fbf3e2] p-4 sm:grid-cols-[1.4fr_1fr_1fr_auto]">
+              <div className="mb-6 grid gap-3 border-l-2 border-gold bg-callout p-5 sm:grid-cols-[1.4fr_1fr_1fr_auto]">
                 <input className="input" placeholder="Full name (as per IC)" value={np.fullName} onChange={(e) => setNp({ ...np, fullName: e.target.value })} aria-label="Full name" />
                 <input className="input" placeholder="IC / Passport no." value={np.icOrPassport} onChange={(e) => setNp({ ...np, icOrPassport: e.target.value })} aria-label="IC or passport" />
                 <input className="input" placeholder="Position" value={np.position} onChange={(e) => setNp({ ...np, position: e.target.value })} aria-label="Position" />
@@ -120,11 +120,11 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
               {slots.map((s, idx) => {
                 const taken = used(s);
                 return (
-                  <div key={s.key} className="card p-5">
-                    <div className="mb-3 flex flex-wrap items-center gap-3">
-                      <span className="rounded-sm bg-ink px-2 py-1 font-mono text-[11px] font-semibold text-gold-light">{s.code}</span>
-                      <span className="font-display text-lg">{s.name}</span>
-                      <span className="ml-auto text-xs text-stone">Entry {idx + 1} · {s.team ? `team of ${s.min}${s.max > s.min ? `–${s.max}` : ""}` : "individual"}</span>
+                  <div key={s.key} className="border border-line bg-white p-6">
+                    <div className="mb-5 flex flex-wrap items-center gap-3">
+                      <span className="code-tag">{s.code}</span>
+                      <span className="title-3">{s.name}</span>
+                      <span className="caption ml-auto">Entry {idx + 1} · {s.team ? `team of ${s.min}${s.max > s.min ? `–${s.max}` : ""}` : "individual"}</span>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
                       {assign[s.key].map((val, mi) => (
@@ -142,7 +142,7 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
                       ))}
                     </div>
                     {s.team && assign[s.key].length < s.max && (
-                      <button type="button" className="mt-3 text-xs font-semibold text-gold-deep" onClick={() => setAssign((a) => ({ ...a, [s.key]: [...a[s.key], ""] }))}>+ Add optional member</button>
+                      <button type="button" className="btn-link mt-4 text-gold-deep!" onClick={() => setAssign((a) => ({ ...a, [s.key]: [...a[s.key], ""] }))}>+ Add optional member</button>
                     )}
                   </div>
                 );
@@ -152,10 +152,10 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
         )}
 
         {step === 1 && (
-          <section aria-labelledby="s2" className="card p-6">
-            <h2 id="s2" className="font-display text-2xl">Billing details</h2>
-            <p className="text-sm text-stone">Pre-filled from your organisation profile. The receipt/invoice will be issued to this name.</p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <section aria-labelledby="s2" className="border border-line bg-white p-7 sm:p-9">
+            <h2 id="s2" className="title-2">Billing details</h2>
+            <p className="mt-2 text-sm text-stone">Pre-filled from your organisation profile. The receipt/invoice will be issued to this name.</p>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2">
               {([["billingName", "Bill to (organisation)"], ["billingEmail", "Billing email"], ["billingPhone", "Phone"]] as const).map(([k, l]) => (
                 <div key={k} className={k === "billingName" ? "sm:col-span-2" : ""}>
                   <label className="label" htmlFor={k}>{l}</label>
@@ -172,29 +172,29 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
 
         {step === 2 && (
           <section aria-labelledby="s3">
-            <h2 id="s3" className="font-display text-2xl">Payment method</h2>
-            <p className="mb-5 text-sm text-stone">This demo uses a simulated payment gateway — no money is charged.</p>
+            <h2 id="s3" className="title-2">Payment method</h2>
+            <p className="mb-8 mt-2 text-sm text-stone">This demo uses a simulated payment gateway — no money is charged.</p>
             <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment method">
               {METHODS.map((m) => (
                 <button type="button" role="radio" aria-checked={method === m.id} key={m.id} onClick={() => setMethod(m.id)}
-                  className={cn("flex items-start gap-3 border bg-white p-4 text-left transition", method === m.id ? "border-ink ring-2 ring-ink/10" : "border-sand hover:border-stone")}>
-                  <m.icon size={22} className={method === m.id ? "text-chilli" : "text-stone"} aria-hidden />
+                  className={cn("flex items-start gap-4 border bg-white p-5 text-left transition", method === m.id ? "border-ink shadow-[inset_0_0_0_1px_var(--color-ink)]" : "border-line hover:border-line-strong")}>
+                  <m.icon size={22} strokeWidth={1.5} className={method === m.id ? "text-gold-deep" : "text-stone"} aria-hidden />
                   <span><span className="block text-sm font-semibold">{m.title}</span><span className="block text-xs text-stone">{m.sub}</span></span>
                 </button>
               ))}
             </div>
             {method === "INVOICE" && (
-              <p className="mt-4 border-l-2 border-gold bg-[#fbf3e2] p-4 text-sm">Your application will be submitted immediately and a proforma invoice issued. Upload your proof of transfer from <b>My Account</b>; entries are approved once payment is verified.</p>
+              <p className="callout mt-5">Your application will be submitted immediately and a proforma invoice issued. Upload your proof of transfer from <b>My Account</b>; entries are approved once payment is verified.</p>
             )}
-            <label className="mt-6 flex items-start gap-3 text-sm">
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-[#16130f]" />
+            <label className="mt-8 flex items-start gap-3 border-t border-line pt-6 text-sm">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-ink" />
               <span>I confirm the competitor details are correct and that all competitors have read and accept the <a href="/rules" className="font-semibold underline" target="_blank">CM rules &amp; regulations</a> and the privacy notice (PDPA).</span>
             </label>
           </section>
         )}
 
-        {error && <p role="alert" className="mt-5 border-l-2 border-chilli bg-red-50 p-3 text-sm text-chilli">{error}</p>}
-        <div className="mt-8 flex justify-between gap-3">
+        {error && <p role="alert" className="mt-5 border-l-2 border-chilli bg-chilli/[0.06] p-3 text-sm text-chilli">{error}</p>}
+        <div className="mt-10 flex justify-between gap-3">
           {step > 0 ? <button type="button" className="btn-outline" onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button> : <a href="/cart" className="btn-outline"><ArrowLeft size={16} /> Cart</a>}
           {step < 2 ? (
             <button type="button" className="btn-dark" onClick={() => go(step + 1)}>Continue <ArrowRight size={16} /></button>
@@ -204,21 +204,21 @@ export function CheckoutFlow({ slots, roster: initialRoster, billing: initialBil
         </div>
       </div>
 
-      <aside className="card h-fit p-6 lg:sticky lg:top-28">
-        <h2 className="font-display text-xl">Summary</h2>
-        <p className="mt-1 text-xs text-stone">{orgName} · {member ? "member rate" : "non-member rate"}</p>
-        <ul className="mt-4 divide-y divide-sand text-sm">
+      <aside className="tone-dark h-fit p-8 lg:sticky lg:top-28">
+        <h2 className="eyebrow-light">Summary</h2>
+        <p className="mt-3 text-xs text-ivory/55">{orgName} · {member ? "member rate" : "non-member rate"}</p>
+        <ul className="mt-6 divide-y divide-white/10 border-y border-white/10 text-sm">
           {slots.map((s) => {
             const names = assign[s.key].filter(Boolean).map((id) => roster.find((p) => p.id === id)?.fullName.split(" ")[0]).join(", ");
             return (
-              <li key={s.key} className="flex justify-between gap-3 py-2.5">
-                <span><span className="font-mono text-xs text-gold-deep">{s.code}</span> {s.name}{names && <span className="block text-xs text-stone">{names}</span>}</span>
-                <span className="tabular-nums">{rm(s.fee)}</span>
+              <li key={s.key} className="flex justify-between gap-3 py-3.5">
+                <span className="text-ivory/90"><span className="font-mono text-[11px] text-gold-light">{s.code}</span> {s.name}{names && <span className="mt-0.5 block text-xs text-ivory/50">{names}</span>}</span>
+                <span className="whitespace-nowrap tabular-nums text-ivory/90">{rm(s.fee)}</span>
               </li>
             );
           })}
         </ul>
-        <div className="mt-4 flex items-baseline justify-between border-t border-sand pt-4"><span className="font-semibold">Total</span><span className="font-display text-3xl">{rm(total)}</span></div>
+        <div className="mt-6 flex items-baseline justify-between"><span className="caption text-ivory/55!">Total</span><span className="numeral text-4xl">{rm(total)}</span></div>
       </aside>
     </div>
   );

@@ -27,65 +27,78 @@ export default async function AccountPage() {
   };
   const actions = orders.filter((o) => (o.status === "PENDING_PAYMENT") || (o.paymentMethod === "INVOICE" && o.payments[0]?.status === "AWAITING_VERIFICATION" && !o.payments[0]?.proofUrl));
 
+  const passLink = (id: string) => <Link href={`/account/entries/${id}`} className="btn-link text-gold-deep!"><QrCode size={13} /> Pass</Link>;
   return (
     <div>
-      <p className="eyebrow">CM{e?.year}</p>
-      <h1 className="h-display mt-1 text-4xl">Dashboard</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-8">
+        <div>
+          <p className="eyebrow">CM{e?.year} · Competitor portal</p>
+          <h1 className="title-1 mt-4">Dashboard</h1>
+        </div>
+        <Link href="/competition" className="btn-primary btn-sm">+ Register more classes</Link>
+      </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 border-b border-line md:grid-cols-4 md:gap-x-0 md:divide-x md:divide-line">
         {[["Entries", stats.total], ["Approved", stats.approved], ["In review", stats.pending], ["Fees", rm(stats.spend)]].map(([k, v]) => (
-          <div key={k as string} className="card p-5"><p className="text-xs uppercase tracking-wider text-stone">{k}</p><p className="mt-1 font-display text-3xl">{v}</p></div>
+          <div key={k as string} className="py-7 md:px-7 md:first:pl-0"><p className="caption">{k}</p><p className="numeral mt-2 whitespace-nowrap text-[1.85rem] leading-none sm:text-[2.4rem]">{v}</p></div>
         ))}
       </div>
 
       {actions.length > 0 && (
-        <div className="mt-6 space-y-2">
+        <div className="mt-8 space-y-2">
           {actions.map((o) => (
-            <Link key={o.id} href={o.status === "PENDING_PAYMENT" ? `/checkout/pay/${o.orderNo}` : `/account/orders/${o.orderNo}`} className="flex items-center gap-3 border-l-2 border-chilli bg-red-50 p-4 text-sm hover:bg-red-100/60">
-              <AlertCircle size={18} className="shrink-0 text-chilli" />
-              <span className="flex-1"><b>{o.orderNo}</b> — {o.status === "PENDING_PAYMENT" ? "payment not completed" : "upload your proof of payment"}</span>
-              <ArrowRight size={16} />
+            <Link key={o.id} href={o.status === "PENDING_PAYMENT" ? `/checkout/pay/${o.orderNo}` : `/account/orders/${o.orderNo}`} className="flex items-center gap-4 border-l-2 border-chilli bg-chilli/[0.05] px-5 py-4 text-sm transition hover:bg-chilli/10">
+              <AlertCircle size={17} strokeWidth={1.6} className="shrink-0 text-chilli" />
+              <span className="flex-1"><b className="font-mono">{o.orderNo}</b> — {o.status === "PENDING_PAYMENT" ? "payment not completed" : "upload your proof of payment"}</span>
+              <ArrowRight size={15} />
             </Link>
           ))}
         </div>
       )}
 
-      <section className="mt-12">
-        <div className="mb-4 flex items-end justify-between">
-          <h2 className="font-display text-2xl">My entries</h2>
-          <Link href="/competition" className="btn-dark btn-sm">+ Register more</Link>
-        </div>
+      <section className="mt-14">
+        <h2 className="title-2 mb-6">My entries</h2>
         {entries.length === 0 ? (
-          <div className="border border-dashed border-sand bg-white p-10 text-center text-stone">No entries yet. <Link href="/competition" className="font-semibold text-gold-deep">Browse classes →</Link></div>
+          <div className="border border-dashed border-line-strong bg-white p-12 text-center text-stone">No entries yet. <Link href="/competition" className="font-semibold text-gold-deep">Browse classes →</Link></div>
         ) : (
-          <div className="overflow-x-auto border border-sand bg-white">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-cream/60 text-left text-xs uppercase tracking-wider text-stone"><tr><th className="px-4 py-3">Class</th><th className="px-4 py-3">Competitor(s)</th><th className="px-4 py-3">Entry no.</th><th className="px-4 py-3">Status</th><th className="px-4 py-3"></th></tr></thead>
-              <tbody className="divide-y divide-sand">
-                {entries.map((en) => (
-                  <tr key={en.id}>
-                    <td className="px-4 py-3"><span className="font-mono text-xs text-gold-deep">{en.class.code}</span> {en.class.nameEn}</td>
-                    <td className="px-4 py-3 text-stone">{en.members.map((m) => m.participant.fullName).join(", ")}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{en.entryNo ?? "—"}</td>
-                    <td className="px-4 py-3">{en.order.status === "PENDING_PAYMENT" ? <StatusBadge kind="order" status="PENDING_PAYMENT" /> : <StatusBadge kind="entry" status={en.status} />}</td>
-                    <td className="px-4 py-3 text-right">{en.status === "APPROVED" && <Link href={`/account/entries/${en.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-gold-deep"><QrCode size={14} /> Pass</Link>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="hidden border-t border-line md:block">
+              <div className="grid grid-cols-[1.3fr_1.2fr_110px_170px_70px] gap-4 border-b border-line py-3 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-stone">
+                <span>Class</span><span>Competitor(s)</span><span>Entry no.</span><span>Status</span><span />
+              </div>
+              {entries.map((en) => (
+                <div key={en.id} className="grid grid-cols-[1.3fr_1.2fr_110px_170px_70px] items-center gap-4 border-b border-line/70 py-4 text-sm">
+                  <span><span className="mr-2 font-mono text-[11px] text-gold-deep">{en.class.code}</span>{en.class.nameEn}</span>
+                  <span className="text-stone">{en.members.map((m) => m.participant.fullName).join(", ")}</span>
+                  <span className="font-mono text-xs">{en.entryNo ?? "—"}</span>
+                  <span>{en.order.status === "PENDING_PAYMENT" ? <StatusBadge kind="order" status="PENDING_PAYMENT" /> : <StatusBadge kind="entry" status={en.status} />}</span>
+                  <span className="text-right">{en.status === "APPROVED" && passLink(en.id)}</span>
+                </div>
+              ))}
+            </div>
+            <ul className="space-y-3 md:hidden">
+              {entries.map((en) => (
+                <li key={en.id} className="border border-line bg-white p-5">
+                  <div className="flex items-center justify-between gap-3"><span className="code-tag">{en.class.code}</span>{en.order.status === "PENDING_PAYMENT" ? <StatusBadge kind="order" status="PENDING_PAYMENT" /> : <StatusBadge kind="entry" status={en.status} />}</div>
+                  <p className="mt-3 font-medium">{en.class.nameEn}</p>
+                  <p className="text-sm text-stone">{en.members.map((m) => m.participant.fullName).join(", ")}</p>
+                  <div className="mt-3 flex items-center justify-between"><span className="font-mono text-xs">{en.entryNo ?? "—"}</span>{en.status === "APPROVED" && passLink(en.id)}</div>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
-      <section className="mt-12">
-        <h2 className="mb-4 font-display text-2xl">Orders</h2>
-        <div className="divide-y divide-sand border border-sand bg-white">
-          {orders.length === 0 && <p className="p-6 text-sm text-stone">No orders yet.</p>}
+      <section className="mt-14">
+        <h2 className="title-2 mb-6">Orders</h2>
+        <div className="border-t border-line">
+          {orders.length === 0 && <p className="py-6 text-sm text-stone">No orders yet.</p>}
           {orders.map((o) => (
-            <Link key={o.id} href={`/account/orders/${o.orderNo}`} className="flex flex-wrap items-center gap-4 p-4 text-sm hover:bg-cream/40">
-              <span className="font-mono font-semibold">{o.orderNo}</span>
+            <Link key={o.id} href={`/account/orders/${o.orderNo}`} className="group flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line py-5 text-sm transition hover:bg-white">
+              <span className="font-mono font-semibold group-hover:text-gold-deep">{o.orderNo}</span>
               <span className="text-stone">{fmtDate(o.createdAt)} · {o.entries.length} entries</span>
-              <span className="ml-auto tabular-nums">{rm(o.total)}</span>
+              <span className="numeral ml-auto whitespace-nowrap text-lg">{rm(o.total)}</span>
               <StatusBadge kind="order" status={o.status} />
             </Link>
           ))}

@@ -29,7 +29,7 @@ export default async function ScheduleAdmin() {
       <Panel>
         <div className="overflow-x-auto">
           <div className="min-w-[1000px]">
-            <ul className="divide-y divide-sand">
+            <ul className="divide-y divide-line">
               {items.map((it) => (
                 <li key={it.id} className="flex items-center gap-2 px-4 py-2">
                   <Row it={it} />
@@ -37,7 +37,7 @@ export default async function ScheduleAdmin() {
                 </li>
               ))}
             </ul>
-            <div className="flex items-center gap-2 border-t border-dashed border-sand bg-cream/30 px-4 py-3"><Row /><span className="w-[31px]" /></div>
+            <div className="flex items-center gap-2 border-t border-dashed border-line bg-cream/30 px-4 py-3"><Row /><span className="w-[31px]" /></div>
           </div>
         </div>
       </Panel>

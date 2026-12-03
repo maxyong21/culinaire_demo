@@ -16,25 +16,27 @@ export function ClassCard({ c, used, regOpen, name, labels }: {
   const full = used >= c.slotLimit;
   const team = c.entryType === "TEAM";
   return (
-    <article className="card flex flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-ink/5">
-      <div className="flex items-start justify-between gap-3">
-        <span className="rounded-sm bg-ink px-2 py-1 font-mono text-[11px] font-semibold tracking-wider text-gold-light">{c.code}</span>
-        <span className="inline-flex items-center gap-1 text-xs text-stone">
-          {team ? <Users size={13} aria-hidden /> : <User size={13} aria-hidden />}
-          {team ? `${labels.team} ${c.minTeamSize}${c.maxTeamSize > c.minTeamSize ? `–${c.maxTeamSize}` : ""}` : labels.individual}
+    <article className="group flex flex-col border border-line bg-white p-6 transition duration-300 hover:border-line-strong hover:shadow-[0_22px_44px_-28px_rgba(17,16,14,0.4)]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="code-tag">{c.code}</span>
+        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-stone">
+          {team ? <Users size={12} aria-hidden /> : <User size={12} aria-hidden />}
+          {team ? `${labels.team} · ${c.minTeamSize}${c.maxTeamSize > c.minTeamSize ? `–${c.maxTeamSize}` : ""}` : labels.individual}
         </span>
       </div>
-      <h3 className="mt-4 font-display text-xl leading-snug">
-        <Link href={`/competition/class/${c.code}`} className="hover:text-gold-deep">{name}</Link>
+      <h3 className="mt-6 min-h-[3.2rem] font-display text-[1.35rem] leading-snug" style={{ fontVariationSettings: '"opsz" 48' }}>
+        <Link href={`/competition/class/${c.code}`} className="transition hover:text-gold-deep">{name}</Link>
       </h3>
-      <p className="mt-1 flex items-center gap-1 text-xs text-stone"><Clock size={12} aria-hidden /> {c.durationMins ? `${c.durationMins} min practical` : "Static display"}</p>
-      <div className="mt-4">
-        <span className="whitespace-nowrap font-display text-2xl">{rm(c.feeMember)}</span>
-        <span className="ml-2 text-xs text-stone">{labels.member.toLowerCase()}</span>
-        <p className="text-xs text-stone">{rm(c.feeNonMember)} {labels.nonMember.toLowerCase()}</p>
+      <p className="mt-2 flex items-center gap-1.5 text-xs text-stone"><Clock size={12} aria-hidden /> {c.durationMins ? `${c.durationMins}-minute practical` : "Static display"}</p>
+      <div className="mt-6 flex items-end justify-between border-t border-line pt-5">
+        <div>
+          <p className="caption">{labels.member}</p>
+          <p className="numeral mt-1 whitespace-nowrap text-[1.7rem] leading-none">{rm(c.feeMember)}</p>
+        </div>
+        <p className="text-right text-xs text-stone">{labels.nonMember}<br /><span className="whitespace-nowrap font-medium text-ink-soft">{rm(c.feeNonMember)}</span></p>
       </div>
-      <div className="mt-4"><SlotMeter used={used} limit={c.slotLimit} leftLabel={labels.slotsLeft} fullLabel={labels.full} /></div>
-      <div className="mt-5 flex-1" />
+      <div className="mt-5"><SlotMeter used={used} limit={c.slotLimit} leftLabel={labels.slotsLeft} fullLabel={labels.full} /></div>
+      <div className="mt-6 flex-1" />
       <AddToCart
         classId={c.id}
         compact

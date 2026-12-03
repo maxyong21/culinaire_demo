@@ -1,13 +1,14 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, FileText, Users, Clock, ShieldCheck, Scale } from "lucide-react";
+import { ChevronRight, FileText, ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n";
 import { getActiveEdition, regState, slotUsage } from "@/server/edition";
 import { rm } from "@/lib/format";
+import { categoryImage } from "@/lib/imagery";
 import { SlotMeter } from "@/components/site/SlotMeter";
 import { AddToCart } from "@/components/shop/AddToCart";
+import { MediaFrame } from "@/components/ui/MediaFrame";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -26,69 +27,79 @@ export default async function ClassPage({ params }: { params: Promise<{ code: st
   const full = used >= c.slotLimit;
   const team = c.entryType === "TEAM";
   const related = await db.competitionClass.findMany({ where: { categoryId: c.categoryId, NOT: { id: c.id } }, orderBy: { sortOrder: "asc" } });
+  const spec = [
+    ["Entry format", team ? `Team of ${c.minTeamSize}${c.maxTeamSize > c.minTeamSize ? `–${c.maxTeamSize}` : ""}` : "Individual competitor"],
+    ["Duration", c.durationMins ? `${c.durationMins}-minute practical` : "Static display, set up on competition day"],
+    ["Slots", `${c.slotLimit} entries in total`],
+    ["Per organisation", c.maxEntriesPerOrg ? `Up to ${c.maxEntriesPerOrg} entr${c.maxEntriesPerOrg === 1 ? "y" : "ies"}` : "No limit"],
+    ["Judging", "Criteria and scoring are set out in the class rule book"],
+    ["Edition", `CM${e.year} · ${L(c.category, "name")}`],
+  ];
 
   return (
-    <div className="container-x py-10">
-      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-1 text-xs text-stone">
-        <Link href="/competition" className="hover:text-ink">{t("nav_competition")}</Link><ChevronRight size={12} />
-        <Link href={`/competition/${c.category.slug}`} className="hover:text-ink">{L(c.category, "name")}</Link><ChevronRight size={12} />
-        <span className="text-ink">{c.code}</span>
-      </nav>
-      <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
-        <div>
-          <div className="relative aspect-[16/10] overflow-hidden">
-            <Image src={c.category.image} alt={`${L(c.category, "name")} competition`} fill priority sizes="(min-width:1024px) 55vw, 100vw" className="object-cover" />
-            <span className="absolute left-4 top-4 bg-ink px-3 py-1.5 font-mono text-sm font-semibold tracking-wider text-gold-light">{c.code}</span>
-          </div>
-          <h2 className="mt-10 font-display text-2xl">About this class</h2>
-          <p className="mt-3 leading-relaxed text-ink-soft">{L(c, "description")}</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {[
-              [Users, "Entry format", team ? `Team of ${c.minTeamSize}${c.maxTeamSize > c.minTeamSize ? `–${c.maxTeamSize}` : ""}` : "Individual competitor"],
-              [Clock, "Duration", c.durationMins ? `${c.durationMins} minutes practical` : "Static display — set up on the day"],
-              [Scale, "Judging", "WACS guidelines: taste 40%, technique 30%, presentation 20%, hygiene 10%"],
-              [ShieldCheck, "Limits", `Max ${c.maxEntriesPerOrg ?? "—"} entr${c.maxEntriesPerOrg === 1 ? "y" : "ies"} per organisation · ${c.slotLimit} slots total`],
-            ].map(([Icon, k, v]) => {
-              const I = Icon as typeof Users;
-              return (
-                <div key={k as string} className="flex gap-3 border border-sand bg-white p-4">
-                  <I size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden />
-                  <div><p className="text-xs font-semibold uppercase tracking-wider text-stone">{k as string}</p><p className="mt-1 text-sm">{v as string}</p></div>
-                </div>
-              );
-            })}
-          </div>
-          <a href="/rules" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-gold-deep hover:underline"><FileText size={16} /> Download {c.category.nameEn} rule book (PDF)</a>
+    <>
+      <div className="border-b border-line bg-ivory">
+        <div className="container-x pt-8">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-stone">
+            <Link href="/competition" className="hover:text-ink">{t("nav_competition")}</Link><ChevronRight size={11} />
+            <Link href={`/competition/${c.category.slug}`} className="hover:text-ink">{L(c.category, "name")}</Link><ChevronRight size={11} />
+            <span className="text-ink">{c.code}</span>
+          </nav>
         </div>
+        <div className="container-x grid gap-12 pb-16 pt-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:pb-24">
+          <div>
+            <div className="flex items-center gap-4"><span className="code-tag">{c.code}</span><span className="eyebrow">{L(c.category, "name")}</span></div>
+            <h1 className="display mt-6">{L(c, "name")}</h1>
+            <p className="lead mt-6 max-w-2xl text-stone">{L(c, "description")}</p>
+            <MediaFrame src={categoryImage(c.category.code, c.category.image)} alt={`${L(c.category, "name")} competition`} aspect="aspect-[16/9]" treatment="cine" overlay="none" priority className="mt-12" sizes="(min-width:1024px) 55vw, 100vw" />
 
-        <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="card p-6 sm:p-8">
-            <p className="eyebrow">{L(c.category, "name")}</p>
-            <h1 className="mt-2 font-display text-3xl leading-tight sm:text-4xl">{L(c, "name")}</h1>
-            <div className="mt-6 grid grid-cols-2 gap-4 border-y border-sand py-5">
-              <div><p className="text-xs text-stone">{t("member")}</p><p className="whitespace-nowrap font-display text-3xl">{rm(c.feeMember)}</p></div>
-              <div><p className="text-xs text-stone">{t("non_member")}</p><p className="whitespace-nowrap font-display text-3xl text-stone">{rm(c.feeNonMember)}</p></div>
-            </div>
-            <p className="mt-2 text-xs text-stone">{t("per_entry")} · member rate applied automatically for association hotels</p>
-            <div className="mt-6"><SlotMeter used={used} limit={c.slotLimit} leftLabel={t("slots_left")} fullLabel={t("full")} /></div>
-            <div className="mt-6">
-              <AddToCart classId={c.id} withQty={!team && (c.maxEntriesPerOrg ?? 1) > 1} maxQty={c.maxEntriesPerOrg ?? 1} label={t("add_to_cart")}
-                disabled={!regOpen || full || !c.isOpen} disabledLabel={full ? t("full") : !c.isOpen ? "Class closed" : t("reg_closed")} />
-            </div>
-            <p className="mt-4 text-xs text-stone">You&apos;ll assign competitors from your hotel roster at checkout.</p>
+            <h2 className="caption mt-14">Class specification</h2>
+            <dl className="mt-5 grid border-t border-line sm:grid-cols-2">
+              {spec.map(([k, v]) => (
+                <div key={k} className="border-b border-line py-5 sm:odd:pr-8 sm:even:border-l sm:even:pl-8">
+                  <dt className="caption">{k}</dt>
+                  <dd className="mt-2 text-[15px] text-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <Link href="/rules" className="btn-link link-u mt-8"><FileText size={14} /> {c.category.nameEn} rule book</Link>
           </div>
-          {related.length > 0 && (
-            <div className="mt-6">
-              <p className="label">More in {L(c.category, "name")}</p>
-              <ul className="divide-y divide-sand border border-sand bg-white">
-                {related.map((r) => (
-                  <li key={r.id}><Link href={`/competition/class/${r.code}`} className="flex justify-between px-4 py-3 text-sm hover:bg-cream"><span><span className="mr-2 font-mono text-xs text-gold-deep">{r.code}</span>{L(r, "name")}</span><span className="text-stone">{rm(r.feeMember)}</span></Link></li>
-                ))}
-              </ul>
+
+          <aside className="lg:sticky lg:top-28 lg:self-start">
+            <div className="border border-line bg-white p-7 sm:p-9">
+              <p className="eyebrow">Registration</p>
+              <div className="mt-6 grid grid-cols-2 border-y border-line">
+                <div className="py-5 pr-4"><p className="caption">{t("member")}</p><p className="numeral mt-2 whitespace-nowrap text-[2.2rem] leading-none">{rm(c.feeMember)}</p></div>
+                <div className="border-l border-line py-5 pl-5"><p className="caption">{t("non_member")}</p><p className="numeral mt-2 whitespace-nowrap text-[2.2rem] leading-none text-stone">{rm(c.feeNonMember)}</p></div>
+              </div>
+              <p className="mt-3 text-xs text-stone">{t("per_entry")} · member rate applied automatically for association hotels</p>
+              <div className="mt-7"><SlotMeter used={used} limit={c.slotLimit} leftLabel={t("slots_left")} fullLabel={t("full")} /></div>
+              <div className="mt-7">
+                <AddToCart classId={c.id} withQty={!team && (c.maxEntriesPerOrg ?? 1) > 1} maxQty={c.maxEntriesPerOrg ?? 1} label={t("add_to_cart")}
+                  disabled={!regOpen || full || !c.isOpen} disabledLabel={full ? t("full") : !c.isOpen ? "Class closed" : t("reg_closed")} />
+              </div>
+              <p className="mt-5 text-xs leading-relaxed text-stone">Competitors are assigned from your organisation&apos;s roster at checkout. One checkout can cover multiple classes and competitors.</p>
             </div>
-          )}
-        </aside>
+            {related.length > 0 && (
+              <div className="mt-8">
+                <p className="caption mb-3">More in {L(c.category, "name")}</p>
+                <ul className="border-t border-line">
+                  {related.map((r) => (
+                    <li key={r.id}>
+                      <Link href={`/competition/class/${r.code}`} className="group flex items-center gap-4 border-b border-line py-3.5 text-sm">
+                        <span className="w-12 font-mono text-[11px] text-gold-deep">{r.code}</span>
+                        <span className="flex-1 transition group-hover:text-gold-deep">{L(r, "name")}</span>
+                        <span className="whitespace-nowrap text-xs text-stone">{rm(r.feeMember)}</span>
+                        <ArrowRight size={13} className="text-stone transition group-hover:translate-x-0.5 group-hover:text-ink" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </aside>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

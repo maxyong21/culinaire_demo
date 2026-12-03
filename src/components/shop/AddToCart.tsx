@@ -26,24 +26,24 @@ export function AddToCart({ classId, disabled, disabledLabel, label = "Add to ca
       setTimeout(() => setMsg(null), 4500);
     });
 
-  if (disabled) return <button className={cn("btn-outline w-full", compact && "py-2!")} disabled>{disabledLabel}</button>;
+  if (disabled) return <button className={cn("btn-outline w-full", compact && "btn-sm py-3!")} disabled>{disabledLabel}</button>;
 
   return (
     <div>
       <div className="flex gap-2">
         {withQty && (
-          <div className="flex items-center border border-sand bg-white" role="group" aria-label="Number of entries">
+          <div className="flex items-center border border-line bg-white" role="group" aria-label="Number of entries">
             <button type="button" className="p-2.5 text-stone hover:text-ink" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Fewer entries"><Minus size={14} /></button>
             <span className="w-8 text-center text-sm font-semibold tabular-nums" aria-live="polite">{qty}</span>
             <button type="button" className="p-2.5 text-stone hover:text-ink" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} aria-label="More entries"><Plus size={14} /></button>
           </div>
         )}
-        <button type="button" onClick={add} disabled={pending} className={cn("btn-dark flex-1", compact && "py-2!")}>
-          <ShoppingBag size={15} aria-hidden /> {pending ? "Adding…" : label}
+        <button type="button" onClick={add} disabled={pending} className={cn("btn-dark flex-1", compact && "btn-sm py-3!")}>
+          <ShoppingBag size={14} strokeWidth={1.8} aria-hidden /> {pending ? "Adding…" : label}
         </button>
       </div>
       {msg && (
-        <div role="status" className={cn("mt-2 flex items-start gap-2 text-xs", msg.ok ? "text-pandan" : "text-chilli")}>
+        <div role="status" className={cn("mt-3 flex items-start gap-2 text-xs", msg.ok ? "text-pandan" : "text-chilli")}>
           {msg.ok && <Check size={14} className="mt-px shrink-0" />}
           <span>{msg.text}{msg.ok && <> · <Link href="/cart" className="font-semibold underline">View cart</Link></>}</span>
         </div>

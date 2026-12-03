@@ -13,20 +13,23 @@ export default async function ParticipantsPage() {
     : [];
   return (
     <div>
-      <h1 className="h-display text-4xl">Team roster</h1>
-      <p className="mt-2 text-sm text-stone">Competitors from your organisation. Add them once, then assign them to any class at checkout.</p>
+      <div className="border-b border-line pb-8">
+      <p className="eyebrow">Competitor portal</p>
+      <h1 className="title-1 mt-4">Team roster</h1>
+      <p className="mt-3 text-sm text-stone">Competitors from your organisation. Add them once, then assign them to any class at checkout.</p>
+      </div>
       <div className="mt-8"><RosterAdd /></div>
-      <div className="mt-8 overflow-x-auto border border-sand bg-white">
+      <div className="mt-8 overflow-x-auto border-t border-line">
         <table className="w-full min-w-[560px] text-sm">
-          <thead className="bg-cream/60 text-left text-xs uppercase tracking-wider text-stone"><tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Position</th><th className="px-4 py-3">IC / Passport</th><th className="px-4 py-3">Entries</th><th /></tr></thead>
-          <tbody className="divide-y divide-sand">
+          <thead className="border-b border-line text-left text-[10.5px] uppercase tracking-[0.16em] text-stone"><tr><th className="px-3 py-4">Name</th><th className="px-3 py-4">Position</th><th className="px-3 py-4">IC / Passport</th><th className="px-3 py-4">Entries</th><th /></tr></thead>
+          <tbody className="divide-y divide-line/70">
             {list.map((p) => (
               <tr key={p.id}>
-                <td className="px-4 py-3 font-medium">{p.fullName}</td>
-                <td className="px-4 py-3 text-stone">{p.position}</td>
-                <td className="px-4 py-3 font-mono text-xs text-stone">{p.icOrPassport.replace(/\d{4}$/, "••••")}</td>
-                <td className="px-4 py-3">{p._count.memberships}</td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-3 py-4 font-medium">{p.fullName}</td>
+                <td className="px-3 py-4 text-stone">{p.position}</td>
+                <td className="px-3 py-4 font-mono text-xs text-stone">{p.icOrPassport.replace(/\d{4}$/, "••••")}</td>
+                <td className="px-3 py-4">{p._count.memberships}</td>
+                <td className="px-3 py-4 text-right">
                   {p._count.memberships === 0 && (
                     <form action={deleteParticipantAction.bind(null, p.id)}><button className="p-1 text-stone hover:text-chilli" aria-label={`Remove ${p.fullName}`}><Trash2 size={15} /></button></form>
                   )}

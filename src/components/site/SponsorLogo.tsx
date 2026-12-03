@@ -1,18 +1,18 @@
 import { cn } from "@/lib/format";
 
-/** Placeholder logo (fictional demo sponsors) — monogram + wordmark, with proper accessible name. */
+/** Placeholder partner mark (fictional demo sponsors) — monogram + wordmark, monochrome until hover. */
 export function SponsorLogo({ name, color, initials, size = "md" }: { name: string; color: string; initials: string; size?: "sm" | "md" | "lg" }) {
-  const box = size === "lg" ? "h-28" : size === "sm" ? "h-16" : "h-20";
+  const box = size === "lg" ? "h-24" : size === "sm" ? "h-14" : "h-20";
   return (
-    <div role="img" aria-label={`${name} logo`} className={cn("flex items-center justify-center gap-3 px-4 grayscale transition hover:grayscale-0", box)}>
+    <div role="img" aria-label={`${name} logo`} className={cn("flex items-center justify-center gap-3 px-4 opacity-75 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0", box)}>
       <span
-        className={cn("flex shrink-0 items-center justify-center rounded-full font-display font-semibold text-white", size === "lg" ? "h-14 w-14 text-xl" : "h-10 w-10 text-sm")}
+        className={cn("flex shrink-0 items-center justify-center rounded-full font-display text-white", size === "lg" ? "h-12 w-12 text-lg" : "h-9 w-9 text-[13px]")}
         style={{ background: color }}
         aria-hidden
       >
         {initials}
       </span>
-      <span className={cn("font-display leading-tight text-ink", size === "lg" ? "text-xl" : "text-sm")} aria-hidden>
+      <span className={cn("font-display leading-tight tracking-[0.01em] text-ink", size === "lg" ? "text-xl" : "text-[13.5px]")} aria-hidden>
         {name}
       </span>
     </div>

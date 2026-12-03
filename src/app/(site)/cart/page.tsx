@@ -42,41 +42,44 @@ export default async function CartPage() {
   const blocked = lines.some((l) => l.left < l.quantity);
 
   return (
-    <div className="container-x py-12 pb-28 lg:pb-12">
+    <div className="container-x py-14 pb-28 lg:py-20">
+      <ol className="mb-10 flex items-center gap-3 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-stone" aria-label="Progress">
+        <li className="text-ink">01 Cart</li><li className="h-px w-8 bg-line-strong" /><li>02 Checkout</li><li className="h-px w-8 bg-line-strong" /><li>03 Payment</li>
+      </ol>
       <p className="eyebrow">CM{edition?.year} registration</p>
-      <h1 className="h-display mt-2 text-4xl sm:text-5xl">Your cart</h1>
+      <h1 className="title-1 mt-4">Your cart</h1>
       {!lines.length ? (
-        <div className="mt-10 border border-dashed border-sand bg-white p-12 text-center">
+        <div className="mt-12 border border-dashed border-line-strong bg-white p-16 text-center">
           <p className="text-stone">Your cart is empty.</p>
           <Link href="/competition" className="btn-dark mt-5">Browse classes</Link>
         </div>
       ) : (
-        <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_360px]">
+        <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_380px]">
           <div>
             <CartLines lines={lines} />
             <p className="mt-4 flex items-start gap-2 text-xs text-stone"><Info size={14} className="mt-px shrink-0" /> Slots are reserved when you submit your application (held for 30 minutes while payment is pending).</p>
           </div>
-          <aside className="card h-fit p-6 lg:sticky lg:top-28">
-            <h2 className="font-display text-xl">Order summary</h2>
-            <dl className="mt-5 space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-stone">Organisation</dt><dd className="text-right font-medium">{org?.name ?? "—"}</dd></div>
-              <div className="flex justify-between"><dt className="text-stone">Entries</dt><dd>{entries}</dd></div>
-              <div className="flex justify-between"><dt className="text-stone">Pricing</dt><dd>{member ? "Member rate" : "Non-member rate"}</dd></div>
-              {saving > 0 && <div className="flex justify-between text-pandan"><dt>Member savings</dt><dd>−{rm(saving)}</dd></div>}
+          <aside className="tone-dark h-fit p-8 lg:sticky lg:top-28">
+            <h2 className="eyebrow-light">Order summary</h2>
+            <dl className="mt-6 space-y-3 text-sm">
+              <div className="flex justify-between"><dt className="text-ivory/55">Organisation</dt><dd className="text-right font-medium text-ivory">{org?.name ?? "—"}</dd></div>
+              <div className="flex justify-between"><dt className="text-ivory/55">Entries</dt><dd>{entries}</dd></div>
+              <div className="flex justify-between"><dt className="text-ivory/55">Pricing</dt><dd>{member ? "Member rate" : "Non-member rate"}</dd></div>
+              {saving > 0 && <div className="flex justify-between text-[#a9cfb5]"><dt>Member savings</dt><dd>−{rm(saving)}</dd></div>}
             </dl>
-            <div className="mt-5 flex items-baseline justify-between border-t border-sand pt-5">
-              <span className="font-semibold">Total</span><span className="font-display text-3xl">{rm(total)}</span>
+            <div className="mt-6 flex items-baseline justify-between border-t border-white/15 pt-6">
+              <span className="caption text-ivory/55!">Total</span><span className="numeral text-4xl">{rm(total)}</span>
             </div>
             {blocked ? (
-              <button className="btn-primary mt-6 w-full" disabled>Adjust quantities to continue</button>
+              <button className="btn-primary mt-8 w-full" disabled>Adjust quantities to continue</button>
             ) : (
-              <Link href="/checkout" className="btn-primary mt-6 w-full">Proceed to checkout <ArrowRight size={16} /></Link>
+              <Link href="/checkout" className="btn-gold mt-8 w-full">Proceed to checkout <ArrowRight size={16} /></Link>
             )}
-            <Link href="/competition" className="mt-3 block text-center text-sm text-stone hover:text-ink">Continue browsing</Link>
+            <Link href="/competition" className="mt-4 block text-center text-xs uppercase tracking-[0.16em] text-ivory/55 hover:text-ivory">Continue browsing</Link>
           </aside>
           {/* mobile sticky bar */}
-          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-sand bg-white px-5 py-3 shadow-2xl lg:hidden">
-            <div><p className="text-xs text-stone">{entries} entries</p><p className="font-display text-xl">{rm(total)}</p></div>
+          <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-line bg-white px-5 py-3 shadow-2xl lg:hidden">
+            <div><p className="text-xs text-stone">{entries} entries</p><p className="numeral text-2xl">{rm(total)}</p></div>
             <Link href="/checkout" className="btn-primary" aria-disabled={blocked}>Checkout</Link>
           </div>
         </div>

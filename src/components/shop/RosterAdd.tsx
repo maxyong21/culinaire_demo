@@ -11,7 +11,7 @@ export function RosterAdd() {
   const router = useRouter();
   return (
     <form
-      className="card grid gap-3 p-5 md:grid-cols-[1.4fr_1fr_1fr_1.2fr_auto]"
+      className="grid gap-3 border-l-2 border-gold bg-callout p-5 md:grid-cols-[1.4fr_1fr_1fr_1.2fr_auto]"
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {

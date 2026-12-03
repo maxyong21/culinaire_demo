@@ -26,7 +26,7 @@ export default async function EditionsAdmin({ searchParams }: { searchParams: Pr
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="All editions">
-          <ul className="divide-y divide-sand">
+          <ul className="divide-y divide-line">
             {editions.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center gap-4 p-5">
                 <p className="w-20 font-display text-3xl">{e.year}</p>
@@ -61,7 +61,7 @@ export default async function EditionsAdmin({ searchParams }: { searchParams: Pr
             <fieldset>
               <legend className="label">Include</legend>
               {[["classes", "Categories & classes (fees, slot limits)"], ["judges", "Judges panel"], ["committee", "Organising committee"], ["sponsors", "Sponsors & tiers"], ["schedule", "Schedule template (dates shifted)"]].map(([k, l]) => (
-                <label key={k} className="flex items-center gap-2 py-1"><input type="checkbox" name={k} defaultChecked className="h-4 w-4 accent-[#16130f]" /> {l}</label>
+                <label key={k} className="flex items-center gap-2 py-1"><input type="checkbox" name={k} defaultChecked className="h-4 w-4 accent-ink" /> {l}</label>
               ))}
             </fieldset>
             <p className="text-xs text-stone">Applications, results, news and gallery are never copied. The new edition starts as a <b>draft</b> — publish it with “Set active”.</p>

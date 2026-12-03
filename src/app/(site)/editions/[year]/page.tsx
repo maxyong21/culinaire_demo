@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Star } from "lucide-react";
+import { Star, ArrowRight } from "lucide-react";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n";
-import { fmtRange, ordinal } from "@/lib/format";
+import { fmtRange, ordinal, cn } from "@/lib/format";
 import { TIER_LABEL, SPONSOR_TIERS } from "@/lib/constants";
 import { PageHero } from "@/components/site/PageHero";
 import { AwardBadge } from "@/components/ui/Badge";
 import { SponsorLogo } from "@/components/site/SponsorLogo";
 import { Gallery } from "@/components/site/Gallery";
+import { Section } from "@/components/ui/Section";
+import { Heading } from "@/components/ui/Heading";
 
 export async function generateMetadata({ params }: { params: Promise<{ year: string }> }) {
   const { year } = await params;
@@ -40,74 +42,74 @@ export default async function EditionArchive({ params, searchParams }: { params:
 
   return (
     <>
-      <PageHero eyebrow={`${ordinal(e.ordinal)} edition · Archive`} title={`Culinaire Malaysia ${e.year}`} subtitle={`“${e.theme}” · ${fmtRange(e.startDate, e.endDate)} · ${e.venueName}`} image={e.heroImage}>
-        <nav className="mt-8 flex flex-wrap gap-2 text-sm" aria-label="Sections">
-          {[["#results", "Results"], ["#gallery", "Gallery"], ["#sponsors", "Sponsors"]].map(([h, l]) => <a key={h} href={h} className="btn-ghost-light px-4! py-2!">{l}</a>)}
+      <PageHero eyebrow={`${ordinal(e.ordinal)} edition · Archive`} title={<>Culinaire Malaysia <em className="font-normal italic text-gold-light">{e.year}</em></>} subtitle={`“${e.theme}” · ${fmtRange(e.startDate, e.endDate)} · ${e.venueName}`} image={e.heroImage}>
+        <nav className="mt-10 flex flex-wrap gap-2" aria-label="Sections">
+          {[["#results", "Results"], ["#gallery", "Gallery"], ["#sponsors", "Partners"]].map(([h, l]) => <a key={h} href={h} className="btn-ghost-light btn-sm">{l}</a>)}
         </nav>
       </PageHero>
 
-      <section className="border-b border-sand bg-white">
-        <div className="container-x grid grid-cols-2 gap-6 py-8 md:grid-cols-4">
-          {[["Overall champion", champion ? champion[0] : "—"], ["Gold medals", String(results.filter((r) => r.award === "GOLD").length)], ["Medals awarded", String(results.length)], ["Judges", String(judges)]].map(([k, v]) => (
-            <div key={k}><p className="text-xs uppercase tracking-wider text-stone">{k}</p><p className="mt-1 font-display text-2xl leading-tight">{v}</p></div>
+      <section className="tone-charcoal">
+        <div className="container-x grid grid-cols-2 divide-white/10 md:grid-cols-4 md:divide-x">
+          {[["Most gold medals", champion ? champion[0] : "—"], ["Gold medals", String(results.filter((r) => r.award === "GOLD").length)], ["Medals awarded", String(results.length)], ["Judges", String(judges)]].map(([k, v], i) => (
+            <div key={k} className="py-8 md:px-8 md:first:pl-0">
+              <p className={cn(i === 0 ? "font-display text-xl leading-snug sm:text-2xl" : "numeral text-4xl", "text-ivory")}>{v}</p>
+              <p className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-gold-light/85">{k}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      <section id="results" className="container-x scroll-mt-24 py-16">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="h-display text-4xl">Results</h2>
-          <Link href={`/hall-of-fame?year=${e.year}`} className="text-sm font-semibold text-gold-deep">Search in Hall of Fame →</Link>
-        </div>
-        <div className="mb-8 flex gap-2 overflow-x-auto border-b border-sand" role="tablist">
+      <Section tone="light" id="results">
+        <Heading index="01" eyebrow={`CM${e.year}`} title="Results" action={<Link href={`/hall-of-fame?year=${e.year}`} className="btn-link link-u">Search in Hall of Fame <ArrowRight size={13} /></Link>} />
+        <div className="mb-10 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
           {categories.map((c) => (
-            <Link key={c.id} href={`?cat=${c.code}#results`} scroll={false} role="tab" aria-selected={c.code === activeCat} className={c.code === activeCat ? "-mb-px whitespace-nowrap border-b-2 border-ink px-4 py-3 text-sm font-semibold" : "whitespace-nowrap px-4 py-3 text-sm text-stone hover:text-ink"}>{L(c, "name")}</Link>
+            <Link key={c.id} href={`?cat=${c.code}#results`} scroll={false} role="tab" aria-selected={c.code === activeCat} className={c.code === activeCat ? "-mb-px whitespace-nowrap border-b-2 border-ink px-4 py-3.5 text-sm font-semibold" : "whitespace-nowrap px-4 py-3.5 text-sm text-stone hover:text-ink"}>{L(c, "name")}</Link>
           ))}
         </div>
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-px border border-line bg-line md:grid-cols-2">
           {[...byClass.entries()].map(([code, rs]) => (
-            <div key={code} className="card p-5">
-              <p className="font-mono text-xs text-gold-deep">{code}</p>
-              <h3 className="font-display text-xl">{rs[0].class.nameEn}</h3>
-              <ul className="mt-4 space-y-2.5">
+            <div key={code} className="bg-white p-7">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="title-3">{rs[0].class.nameEn}</h3>
+                <span className="font-mono text-[11px] text-gold-deep">{code}</span>
+              </div>
+              <ul className="mt-5 divide-y divide-line/70">
                 {rs.slice(0, 6).map((r) => (
-                  <li key={r.id} className="flex items-center gap-3 text-sm">
+                  <li key={r.id} className="flex items-center gap-4 py-3 text-sm">
                     <AwardBadge award={r.award} />
-                    <span className="flex-1"><span className="font-medium">{r.winnerName}</span>{r.isBestInClass && <Star size={12} className="ml-1 inline fill-gold text-gold" aria-label="Best in class" />}<span className="block text-xs text-stone">{r.organizationName}</span></span>
-                    <span className="tabular-nums text-xs text-stone">{r.score?.toFixed(2)}</span>
+                    <span className="flex-1"><span className="font-medium">{r.winnerName}</span>{r.isBestInClass && <Star size={11} className="ml-1.5 inline fill-gold text-gold" aria-label="Best in class" />}<span className="block text-xs text-stone">{r.organizationName}</span></span>
+                    <span className="font-mono text-xs tabular-nums text-stone">{r.score?.toFixed(2)}</span>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-      </section>
+      </Section>
 
-      <section id="gallery" className="scroll-mt-24 bg-cream py-16">
-        <div className="container-x">
-          <h2 className="h-display mb-8 text-4xl">Gallery</h2>
-          {albums.map((a) => (
-            <div key={a.id} className="mb-12">
-              <h3 className="mb-4 font-display text-2xl">{a.title}</h3>
-              <Gallery images={a.images.map((i) => ({ url: i.url, alt: i.alt }))} />
-            </div>
-          ))}
-        </div>
-      </section>
+      <Section tone="dark" id="gallery">
+        <Heading dark index="02" eyebrow={`CM${e.year}`} title="Gallery" />
+        {albums.map((a) => (
+          <div key={a.id} className="mb-16 last:mb-0">
+            <p className="eyebrow-light mb-6">{a.title}</p>
+            <Gallery images={a.images.map((i) => ({ url: i.url, alt: i.alt }))} />
+          </div>
+        ))}
+      </Section>
 
-      <section id="sponsors" className="container-x scroll-mt-24 py-16">
-        <h2 className="h-display mb-8 text-4xl">CM{e.year} Partners</h2>
+      <Section tone="light" id="sponsors">
+        <Heading index="03" eyebrow={`CM${e.year}`} title="Partners" />
         {SPONSOR_TIERS.map((tier) => {
           const list = sponsors.filter((s) => s.tier === tier);
           if (!list.length) return null;
           return (
-            <div key={tier} className="mb-8">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-stone">{TIER_LABEL[tier]}</p>
-              <div className="flex flex-wrap gap-2">{list.map((s) => <div key={s.sponsorId} className="card"><SponsorLogo {...s.sponsor} size="sm" /></div>)}</div>
+            <div key={tier} className="mb-10 grid gap-4 border-t border-line pt-6 md:grid-cols-[220px_1fr]">
+              <p className="caption pt-4">{TIER_LABEL[tier]}</p>
+              <div className="flex flex-wrap">{list.map((s) => <SponsorLogo key={s.sponsorId} {...s.sponsor} size="sm" />)}</div>
             </div>
           );
         })}
-      </section>
+      </Section>
     </>
   );
 }

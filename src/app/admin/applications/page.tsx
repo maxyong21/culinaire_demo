@@ -46,7 +46,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
           </div>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-1 border-b border-sand">
+      <div className="mb-4 flex flex-wrap gap-1 border-b border-line">
         <Link href={qs({ status: undefined })} className={cn("-mb-px px-3 py-2 text-sm", !sp.status ? "border-b-2 border-ink font-semibold" : "text-stone")}>All</Link>
         {Object.entries(ORDER_STATUS).map(([k, v]) => (
           <Link key={k} href={qs({ status: k })} className={cn("-mb-px px-3 py-2 text-sm", sp.status === k ? "border-b-2 border-ink font-semibold" : "text-stone hover:text-ink")}>{v.label.split(" ·")[0]} <span className="text-xs text-stone">{countOf(k)}</span></Link>
@@ -62,18 +62,18 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       </form>
 
       <form id="bulk" action={bulkApproveAction}>
-        <div className="overflow-x-auto rounded-sm border border-sand bg-white">
+        <div className="overflow-x-auto border border-line bg-white">
           <table className="w-full min-w-[900px] text-sm">
-            <thead className="bg-cream/60 text-left text-xs uppercase tracking-wider text-stone">
+            <thead className="border-b border-line bg-ivory text-left text-[10px] uppercase tracking-[0.16em] text-stone">
               <tr><th className="w-10 px-4 py-3"><SelectAll formId="bulk" /></th><th className="px-3 py-3">Order</th><th className="px-3 py-3">Organisation</th><th className="px-3 py-3">Classes</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Payment</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Date</th></tr>
             </thead>
-            <tbody className="divide-y divide-sand">
+            <tbody className="divide-y divide-line">
               {orders.map((o) => (
-                <tr key={o.id} className="hover:bg-cream/30">
-                  <td className="px-4 py-3"><input type="checkbox" name="ids" value={o.id} aria-label={`Select ${o.orderNo}`} className="h-4 w-4 accent-[#16130f]" /></td>
+                <tr key={o.id} className="hover:bg-ivory">
+                  <td className="px-4 py-3"><input type="checkbox" name="ids" value={o.id} aria-label={`Select ${o.orderNo}`} className="h-4 w-4 accent-ink" /></td>
                   <td className="px-3 py-3"><Link href={`/admin/applications/${o.id}`} className="font-mono text-xs font-semibold hover:text-gold-deep">{o.orderNo}</Link></td>
                   <td className="px-3 py-3">{o.organization.name}{!o.organization.isMember && <span className="ml-1 text-[10px] text-stone">(non-member)</span>}</td>
-                  <td className="px-3 py-3"><div className="flex max-w-56 flex-wrap gap-1">{o.entries.map((x) => <span key={x.id} className={cn("rounded px-1.5 py-0.5 font-mono text-[10px]", x.status === "APPROVED" ? "bg-emerald-50 text-emerald-800" : x.status === "REJECTED" ? "bg-red-50 text-red-700 line-through" : "bg-cream")}>{x.class.code}</span>)}</div></td>
+                  <td className="px-3 py-3"><div className="flex max-w-56 flex-wrap gap-1">{o.entries.map((x) => <span key={x.id} className={cn("rounded px-1.5 py-0.5 font-mono text-[10px]", x.status === "APPROVED" ? "bg-pandan/10 text-pandan" : x.status === "REJECTED" ? "bg-chilli/[0.06] text-chilli line-through" : "bg-cream")}>{x.class.code}</span>)}</div></td>
                   <td className="px-3 py-3 tabular-nums">{rm(o.total)}</td>
                   <td className="px-3 py-3"><span className="text-xs text-stone">{PAYMENT_METHODS[o.paymentMethod as keyof typeof PAYMENT_METHODS]?.short}</span> {o.payments[0] && <StatusBadge kind="payment" status={o.payments[0].status} />}{o.payments[0]?.proofUrl && <Paperclip size={12} className="ml-1 inline text-gold-deep" aria-label="Proof attached" />}</td>
                   <td className="px-3 py-3"><StatusBadge kind="order" status={o.status} /></td>

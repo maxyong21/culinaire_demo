@@ -22,7 +22,7 @@ export default async function NewsAdmin({ searchParams }: { searchParams: Promis
       <AdminTitle title="News" sub="Publish announcements without a developer. Posts appear on the homepage and /news immediately." />
       <div className="grid gap-6 xl:grid-cols-[1fr_1.1fr]">
         <Panel title={`All posts (${posts.length})`}>
-          <ul className="divide-y divide-sand">
+          <ul className="divide-y divide-line">
             {posts.map((p) => (
               <li key={p.id} className="flex items-start gap-3 px-4 py-3 text-sm">
                 <div className="flex-1">
@@ -59,8 +59,8 @@ export default async function NewsAdmin({ searchParams }: { searchParams: Promis
               </div>
             </fieldset>
             <div className="flex gap-5 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" name="publish" defaultChecked={editing ? !!editing.publishedAt : true} className="h-4 w-4 accent-[#16130f]" /> Publish now</label>
-              <label className="flex items-center gap-2"><input type="checkbox" name="isPinned" defaultChecked={editing?.isPinned} className="h-4 w-4 accent-[#16130f]" /> Pin to top</label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="publish" defaultChecked={editing ? !!editing.publishedAt : true} className="h-4 w-4 accent-ink" /> Publish now</label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="isPinned" defaultChecked={editing?.isPinned} className="h-4 w-4 accent-ink" /> Pin to top</label>
             </div>
             <button className="btn-dark w-full">{editing ? "Update post" : "Save post"}</button>
           </form>

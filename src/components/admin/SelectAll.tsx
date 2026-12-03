@@ -5,7 +5,7 @@ export function SelectAll({ formId }: { formId: string }) {
     <input
       type="checkbox"
       aria-label="Select all"
-      className="h-4 w-4 accent-[#16130f]"
+      className="h-4 w-4 accent-ink"
       onChange={(e) => document.querySelectorAll<HTMLInputElement>(`#${formId} input[name=ids]`).forEach((c) => (c.checked = e.target.checked))}
     />
   );

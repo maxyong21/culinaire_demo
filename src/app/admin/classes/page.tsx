@@ -19,8 +19,8 @@ export default async function ClassesAdmin() {
           <Panel key={c.id} title={`${c.code} · ${c.nameEn} (${c.classes.length})`}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[860px] text-sm">
-                <thead className="text-left text-[11px] uppercase tracking-wider text-stone"><tr><th colSpan={9} className="p-0 font-semibold"><div className="grid grid-cols-[70px_1fr_100px_110px_70px_70px_60px_50px_70px] gap-2 px-4 py-2"><span>Code</span><span>Name</span><span>Member RM</span><span>Non-mem. RM</span><span>Slots</span><span>Max/org</span><span>Used</span><span>Open</span><span /></div></th></tr></thead>
-                <tbody className="divide-y divide-sand">
+                <thead className="border-b border-line text-left text-[10px] uppercase tracking-[0.16em] text-stone"><tr><th colSpan={9} className="p-0 font-semibold"><div className="grid grid-cols-[70px_1fr_100px_110px_70px_70px_60px_50px_70px] gap-2 px-4 py-2"><span>Code</span><span>Name</span><span>Member RM</span><span>Non-mem. RM</span><span>Slots</span><span>Max/org</span><span>Used</span><span>Open</span><span /></div></th></tr></thead>
+                <tbody className="divide-y divide-line">
                   {c.classes.map((k) => (
                     <tr key={k.id}>
                       <td colSpan={9} className="p-0">
@@ -32,7 +32,7 @@ export default async function ClassesAdmin() {
                           <input name="slotLimit" type="number" defaultValue={k.slotLimit} className="input py-1.5!" aria-label="Slot limit" />
                           <input name="maxEntriesPerOrg" type="number" defaultValue={k.maxEntriesPerOrg ?? ""} className="input py-1.5!" aria-label="Max per organisation" />
                           <span className={`text-xs tabular-nums ${(usage[k.id] ?? 0) >= k.slotLimit ? "font-semibold text-chilli" : "text-stone"}`}>{usage[k.id] ?? 0}</span>
-                          <input name="isOpen" type="checkbox" defaultChecked={k.isOpen} className="h-4 w-4 accent-[#16130f]" aria-label="Open for registration" />
+                          <input name="isOpen" type="checkbox" defaultChecked={k.isOpen} className="h-4 w-4 accent-ink" aria-label="Open for registration" />
                           <button className="btn-outline btn-sm">Save</button>
                         </form>
                       </td>
@@ -41,7 +41,7 @@ export default async function ClassesAdmin() {
                 </tbody>
               </table>
             </div>
-            <form action={createClassAction} className="flex flex-wrap items-end gap-2 border-t border-dashed border-sand bg-cream/30 px-4 py-3 text-xs">
+            <form action={createClassAction} className="flex flex-wrap items-end gap-2 border-t border-dashed border-line bg-cream/30 px-4 py-3 text-xs">
               <input type="hidden" name="categoryId" value={c.id} />
               <span className="self-center font-semibold text-stone">+ New class</span>
               <input name="code" placeholder={`${c.code}-0${c.classes.length + 1}`} className="input w-24! py-1.5!" aria-label="Code" />
@@ -49,7 +49,7 @@ export default async function ClassesAdmin() {
               <input name="feeMember" type="number" required placeholder="Member RM" className="input w-28! py-1.5!" aria-label="Member fee" />
               <input name="feeNonMember" type="number" required placeholder="Non-member RM" className="input w-32! py-1.5!" aria-label="Non-member fee" />
               <input name="slotLimit" type="number" placeholder="Slots" className="input w-20! py-1.5!" aria-label="Slots" />
-              <label className="flex items-center gap-1 self-center"><input type="checkbox" name="team" className="accent-[#16130f]" /> Team</label>
+              <label className="flex items-center gap-1 self-center"><input type="checkbox" name="team" className="accent-ink" /> Team</label>
               <button className="btn-dark btn-sm">Add</button>
             </form>
           </Panel>

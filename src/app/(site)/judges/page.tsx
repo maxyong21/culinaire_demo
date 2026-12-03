@@ -1,48 +1,62 @@
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n";
 import { getActiveEdition } from "@/server/edition";
+import { portraitFor, IMG } from "@/lib/imagery";
 import { PageHero } from "@/components/site/PageHero";
+import { MediaFrame } from "@/components/ui/MediaFrame";
+import { Section } from "@/components/ui/Section";
 
-export const metadata = { title: "Judges" };
+export const metadata = { title: "Jury" };
 
 export default async function JudgesPage() {
   const [{ t, L }, e] = await Promise.all([getT(), getActiveEdition()]);
   if (!e) return null;
   const judges = await db.editionJudge.findMany({ where: { editionId: e.id }, include: { judge: true }, orderBy: { sortOrder: "asc" } });
+  const countries = [...new Set(judges.map((j) => j.judge.country))];
   const [chief, ...rest] = judges;
   return (
     <>
-      <PageHero eyebrow={`CM${e.year}`} title={t("our_judges")} subtitle="An international jury judging to World Association of Chefs' Societies (WACS) standards." image="/seed/p01.jpg" />
-      <div className="container-x py-16">
-        {chief && (
-          <article className="mb-14 grid items-center gap-8 bg-ink p-8 text-white md:grid-cols-[auto_1fr] md:p-12">
-            <div className="flex h-36 w-36 items-center justify-center rounded-full border border-gold font-display text-5xl text-gold-light" aria-hidden>
-              {chief.judge.name.replace(/^Chef\s/, "").split(" ").map((w) => w[0]).slice(0, 2).join("")}
-            </div>
+      <PageHero
+        eyebrow={`CM${e.year} · ${t("nav_judges")}`}
+        title={t("our_judges")}
+        subtitle={`${judges.length} judges${countries.length > 1 ? ` from ${countries.length} nations` : ""} assess every entry, class by class.`}
+        image={IMG.jury}
+        meta={countries.length > 1 && <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ivory/60">{countries.join(" · ")}</p>}
+      />
+
+      {chief && (
+        <Section tone="dark" size="sm">
+          <article className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+            <MediaFrame src={portraitFor(1).src} position={portraitFor(1).pos} alt="" treatment="cine" aspect="aspect-[4/5]" overlay="none" sizes="(min-width:1024px) 40vw, 100vw" />
             <div>
-              <p className="eyebrow text-gold-light!">{chief.role}</p>
-              <h2 className="mt-2 font-display text-4xl">{chief.judge.name}</h2>
-              <p className="mt-1 text-sm text-white/60">{chief.judge.title} · {chief.judge.country}</p>
-              <p className="mt-4 max-w-2xl text-white/80">{L(chief.judge, "bio")}</p>
+              <p className="eyebrow-light">{chief.role}</p>
+              <h2 className="display mt-5 text-ivory">{chief.judge.name}</h2>
+              <p className="mt-4 text-sm uppercase tracking-[0.16em] text-ivory/55">{chief.judge.title} · {chief.judge.country}</p>
+              <div className="mt-8 h-px w-16 bg-gold" />
+              <p className="lead mt-8 max-w-xl text-ivory/75">{L(chief.judge, "bio")}</p>
             </div>
           </article>
-        )}
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {rest.map(({ judge }) => (
-            <article key={judge.id} className="card flex gap-5 p-6">
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-cream font-display text-xl text-gold-deep" aria-hidden>
-                {judge.name.replace(/^Chef\s/, "").split(" ").map((w) => w[0]).slice(0, 2).join("")}
-              </div>
-              <div>
-                <h3 className="font-display text-xl">{judge.name}</h3>
-                <p className="text-xs font-semibold uppercase tracking-wider text-gold-deep">{judge.country}</p>
-                <p className="mt-1 text-xs text-stone">{judge.title}</p>
-                <p className="mt-3 text-sm text-ink-soft">{L(judge, "bio")}</p>
-              </div>
-            </article>
-          ))}
+        </Section>
+      )}
+
+      <Section tone="light">
+        <div className="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          {rest.map(({ judge }, i) => {
+            const p = portraitFor(i + 2);
+            return (
+              <article key={judge.id}>
+                <MediaFrame src={p.src} position={p.pos} alt="" treatment="cine" aspect="aspect-[5/4]" sizes="(min-width:1024px) 33vw, 50vw" overlay="bottom">
+                  <span className="absolute bottom-4 left-5 text-[10.5px] font-semibold uppercase tracking-[0.22em] text-gold-light">{judge.country}</span>
+                </MediaFrame>
+                <h3 className="title-3 mt-6">{judge.name}</h3>
+                <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-deep">{judge.title}</p>
+                <p className="mt-4 text-sm leading-relaxed text-stone">{L(judge, "bio")}</p>
+              </article>
+            );
+          })}
         </div>
-      </div>
+        <p className="mt-16 border-t border-line pt-6 text-xs text-stone">Portrait imagery is illustrative. Official judge photographs will be supplied by the organiser.</p>
+      </Section>
     </>
   );
 }
