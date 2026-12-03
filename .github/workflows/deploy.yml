@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Optional: only used if Settings → Pages → Source is switched to "GitHub Actions".
+# The site is currently published from the master branch (/docs), so this runs manually only.
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
 
 permissions:

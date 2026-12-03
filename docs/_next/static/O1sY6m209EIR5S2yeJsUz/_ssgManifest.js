@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002Fcompetition\u002F[category]","\u002Fcompetition\u002Fclass\u002F[code]","\u002Feditions\u002F[year]"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()

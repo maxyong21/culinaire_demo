@@ -6,7 +6,7 @@ A working demo of the proposed new Culinaire Malaysia website. It covers the pub
 
 The design direction is "Hybrid Premium": dark cinematic sections alternate with light editorial ones, using Fraunces and Inter type and restrained champagne-gold accents. Photography is from Unsplash; see `public/seed/CREDITS.md`.
 
-**Live demo:** https://maxyong21.github.io/culinaire_demo/
+**Live demo:** https://maxyong21.github.io/culinaire_demo/ (redirects to `/docs/`)
 
 ## How this version works (static, no database)
 
@@ -31,9 +31,20 @@ npm run dev        # http://localhost:3000
 
 ## Deploy (GitHub Pages)
 
-Every push to `master` runs `.github/workflows/deploy.yml`, which builds the static export and publishes it.
+The site is published from the `master` branch with **Settings → Pages → Deploy from a branch → `master` / `(root)`**.
 
-One-time setup: in the repository, go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+- `docs/` holds the built static site.
+- The root `index.html` redirects visitors to `docs/`.
+- `.nojekyll` makes GitHub serve the files as-is.
+
+After changing the code, rebuild and push:
+
+```bash
+npm run build:pages        # rebuilds docs/
+git add -A && git commit -m "Rebuild site" && git push
+```
+
+`.github/workflows/deploy.yml` is an optional manual alternative. To use it, switch Pages to the "GitHub Actions" source.
 
 ## Demo accounts (password `Demo@2027`)
 
