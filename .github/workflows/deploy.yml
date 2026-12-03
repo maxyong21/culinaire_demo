@@ -1,8 +1,11 @@
 name: Deploy to GitHub Pages
 
-# Optional: only used if Settings → Pages → Source is switched to "GitHub Actions".
-# The site is currently published from the master branch (/docs), so this runs manually only.
+# Publishes the prebuilt site (root index.html → docs/) when Settings → Pages → Source is "GitHub Actions".
+# If Pages is set to "Deploy from a branch" (master / root) instead, GitHub serves the same files directly.
+# Rebuild docs/ locally with `npm run build:pages` before pushing.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -15,31 +18,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - name: Build static site
-        run: npm run build
-        env:
-          # served from https://<user>.github.io/<repo>/
-          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
-      - run: touch out/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: out
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp -r index.html 404.html .nojekyll docs _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
